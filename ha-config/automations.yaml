@@ -1,0 +1,544 @@
+# ============================================================
+# VW ID Buzz Climate Control Automations
+# Place in: /config/automations.yaml
+# ============================================================
+
+# ----------------------------------------------------------
+# 1. TEMPERATURE THRESHOLD: Auto-start heating on cold nights
+# ----------------------------------------------------------
+- id: id_buzz_auto_heat_cold
+  alias: "ID Buzz: Auto Heat When Cold"
+  description: "Start heating when temp drops below threshold"
+  mode: single
+  trigger:
+    - platform: numeric_state
+      # Uses weather API temperature (Open-Meteo / Met.no)
+      entity_id: sensor.outdoor_temperature
+      below: input_number.id_buzz_heat_threshold
+      for:
+        minutes: 5
+  condition:
+    - condition: state
+      entity_id: input_boolean.id_buzz_auto_climate
+      state: "on"
+    - condition: state
+      entity_id: input_boolean.id_buzz_climate_active
+      state: "off"
+    # Only between 10 PM and 8 AM (cold night protection)
+    - condition: time
+      after: "22:00:00"
+      before: "08:00:00"
+  action:
+    - service: script.id_buzz_start_climate
+    - service: input_boolean.turn_on
+      entity_id: input_boolean.id_buzz_climate_active
+    - service: notify.mobile_app_iphone
+      data:
+        title: "ID Buzz: Heater Started"
+        message: >
+          Temperature dropped to {{ states('sensor.outdoor_temperature') }}°C.
+          Heating started automatically.
+        data:
+          actions:
+            - action: STOP_CLIMATE
+              title: "Stop Heating"
+
+# ----------------------------------------------------------
+# 2. TEMPERATURE THRESHOLD: Auto-start cooling on hot days
+# ----------------------------------------------------------
+- id: id_buzz_auto_cool_hot
+  alias: "ID Buzz: Auto Cool When Hot"
+  description: "Start cooling when temp exceeds threshold"
+  mode: single
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.outdoor_temperature
+      above: input_number.id_buzz_cool_threshold
+      for:
+        minutes: 5
+  condition:
+    - condition: state
+      entity_id: input_boolean.id_buzz_auto_climate
+      state: "on"
+    - condition: state
+      entity_id: input_boolean.id_buzz_climate_active
+      state: "off"
+    - condition: time
+      after: "10:00:00"
+      before: "18:00:00"
+  action:
+    - service: script.id_buzz_start_climate
+    - service: input_boolean.turn_on
+      entity_id: input_boolean.id_buzz_climate_active
+    - service: notify.mobile_app_iphone
+      data:
+        title: "ID Buzz: Cooling Started"
+        message: >
+          Temperature reached {{ states('sensor.outdoor_temperature') }}°C.
+          Cooling started automatically.
+        data:
+          actions:
+            - action: STOP_CLIMATE
+              title: "Stop Cooling"
+
+# ----------------------------------------------------------
+# 3. SCHEDULED: Pre-heat/cool before departure
+# ----------------------------------------------------------
+- id: id_buzz_scheduled_weekday
+  alias: "ID Buzz: Weekday Departure Climate"
+  description: "Start climate 30 min before weekday departure"
+  mode: single
+  trigger:
+    - platform: template
+      value_template: >
+        {% set depart = states('input_datetime.id_buzz_departure_weekday') %}
+        {% set preheat = (today_at(depart) - timedelta(minutes=30)).strftime('%H:%M') %}
+        {{ now().strftime('%H:%M') == preheat }}
+  condition:
+    - condition: state
+      entity_id: input_boolean.id_buzz_auto_climate
+      state: "on"
+    - condition: time
+      weekday:
+        - mon
+        - tue
+        - wed
+        - thu
+        - fri
+    - condition: or
+      conditions:
+        - condition: state
+          entity_id: input_select.id_buzz_schedule_days
+          state: "Weekdays only"
+        - condition: state
+          entity_id: input_select.id_buzz_schedule_days
+          state: "Every day"
+    # Only if temperature warrants it
+    - condition: template
+      value_template: >
+        {% set temp = states('sensor.outdoor_temperature') | float(20) %}
+        {% set heat_at = states('input_number.id_buzz_heat_threshold') | float(10) %}
+        {% set cool_at = states('input_number.id_buzz_cool_threshold') | float(30) %}
+        {{ temp < heat_at or temp > cool_at }}
+  action:
+    - service: script.id_buzz_start_climate
+    - service: input_boolean.turn_on
+      entity_id: input_boolean.id_buzz_climate_active
+    - service: notify.mobile_app_iphone
+      data:
+        title: "ID Buzz: Pre-Conditioning"
+        message: "Climate started for your {{ states('input_datetime.id_buzz_departure_weekday') }} departure."
+
+- id: id_buzz_scheduled_weekend
+  alias: "ID Buzz: Weekend Departure Climate"
+  description: "Start climate 30 min before weekend departure"
+  mode: single
+  trigger:
+    - platform: template
+      value_template: >
+        {% set depart = states('input_datetime.id_buzz_departure_weekend') %}
+        {% set preheat = (today_at(depart) - timedelta(minutes=30)).strftime('%H:%M') %}
+        {{ now().strftime('%H:%M') == preheat }}
+  condition:
+    - condition: state
+      entity_id: input_boolean.id_buzz_auto_climate
+      state: "on"
+    - condition: time
+      weekday:
+        - sat
+        - sun
+    - condition: or
+      conditions:
+        - condition: state
+          entity_id: input_select.id_buzz_schedule_days
+          state: "Weekends only"
+        - condition: state
+          entity_id: input_select.id_buzz_schedule_days
+          state: "Every day"
+    - condition: template
+      value_template: >
+        {% set temp = states('sensor.outdoor_temperature') | float(20) %}
+        {{ temp < states('input_number.id_buzz_heat_threshold') | float(10) or
+           temp > states('input_number.id_buzz_cool_threshold') | float(30) }}
+  action:
+    - service: script.id_buzz_start_climate
+    - service: input_boolean.turn_on
+      entity_id: input_boolean.id_buzz_climate_active
+    - service: notify.mobile_app_iphone
+      data:
+        title: "ID Buzz: Pre-Conditioning"
+        message: "Climate started for your weekend departure."
+
+# ----------------------------------------------------------
+# 4. AUTO-STOP: Turn off after 30 minutes
+# ----------------------------------------------------------
+- id: id_buzz_auto_stop_climate
+  alias: "ID Buzz: Auto Stop Climate After 30min"
+  mode: single
+  trigger:
+    - platform: state
+      entity_id: input_boolean.id_buzz_climate_active
+      to: "on"
+      for:
+        minutes: 30
+  action:
+    - service: script.id_buzz_stop_climate
+    - service: input_boolean.turn_off
+      entity_id: input_boolean.id_buzz_climate_active
+    - service: notify.mobile_app_iphone
+      data:
+        title: "ID Buzz: Climate Stopped"
+        message: "Auto-stopped after 30 minutes."
+
+# ----------------------------------------------------------
+# 5. MOBILE ACTION: Handle "Stop" button from notification
+# ----------------------------------------------------------
+- id: id_buzz_stop_from_notification
+  alias: "ID Buzz: Stop From Notification"
+  trigger:
+    - platform: event
+      event_type: mobile_app_notification_action
+      event_data:
+        action: STOP_CLIMATE
+  action:
+    - service: script.id_buzz_stop_climate
+    - service: input_boolean.turn_off
+      entity_id: input_boolean.id_buzz_climate_active
+
+# ==============================================================
+# 6. BATTERY TEMP HEATER: Start heater when battery temp is cold
+#    Toggle on/off with input_boolean.id_buzz_battery_temp_heater
+#    Battery temp is the best proxy for cabin/ambient temperature
+#    when the car is parked.
+# ==============================================================
+- id: id_buzz_battery_temp_auto_heat
+  alias: "ID Buzz: Battery Temp Auto-Heater"
+  description: >
+    When enabled: monitors battery temperature and starts
+    heater to 23°C when it drops below threshold.
+  mode: single
+  trigger:
+    - platform: mqtt
+      topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/drives/primary/battery/temperature"
+  condition:
+    # Must be enabled
+    - condition: state
+      entity_id: input_boolean.id_buzz_battery_temp_heater
+      state: "on"
+    # Not already heating
+    - condition: template
+      value_template: >
+        {{ trigger.payload | float(20) < states('input_number.id_buzz_battery_temp_threshold') | float(10) }}
+    - condition: not
+      conditions:
+        - condition: state
+          entity_id: input_boolean.id_buzz_climate_active
+          state: "on"
+  action:
+    - service: script.id_buzz_start_climate_23
+    - service: input_boolean.turn_on
+      entity_id: input_boolean.id_buzz_climate_active
+
+# ==============================================================
+# 7. INTERVAL HEATER: Run heater every N minutes, max M cycles
+#    Toggle on/off with input_boolean.id_buzz_interval_heater
+#    Set interval with input_number.id_buzz_interval_minutes
+#    Set max cycles with input_number.id_buzz_interval_max_cycles
+# ==============================================================
+- id: id_buzz_interval_heater_run
+  alias: "ID Buzz: Interval Heater"
+  description: >
+    When enabled: starts heater immediately, then repeats every
+    N minutes until disabled or max cycles reached.
+  mode: single
+  trigger:
+    - platform: state
+      entity_id: input_boolean.id_buzz_interval_heater
+      to: "on"
+  action:
+    # Reset cycle counter
+    - service: counter.reset
+      entity_id: counter.id_buzz_heater_cycles
+    # Loop: heat, wait, repeat
+    - repeat:
+        while:
+          - condition: state
+            entity_id: input_boolean.id_buzz_interval_heater
+            state: "on"
+          - condition: template
+            value_template: >
+              {{ states('counter.id_buzz_heater_cycles') | int < states('input_number.id_buzz_interval_max_cycles') | int }}
+        sequence:
+          # Increment cycle counter
+          - service: counter.increment
+            entity_id: counter.id_buzz_heater_cycles
+          # Start heater at target temp
+          - service: script.id_buzz_start_climate
+          - service: input_boolean.turn_on
+            entity_id: input_boolean.id_buzz_climate_active
+          # Wait for the configured interval
+          - delay:
+              minutes: "{{ states('input_number.id_buzz_interval_minutes') | int }}"
+          # Stop heater before next cycle (car thermostat handles temp during run)
+          - service: script.id_buzz_stop_climate
+          - service: input_boolean.turn_off
+            entity_id: input_boolean.id_buzz_climate_active
+          # Brief pause before next cycle
+          - delay:
+              seconds: 30
+    # Max cycles reached — auto-disable
+    - service: input_boolean.turn_off
+      entity_id: input_boolean.id_buzz_interval_heater
+    - service: input_boolean.turn_off
+      entity_id: input_boolean.id_buzz_climate_active
+
+# ==============================================================
+# 8. INTERVAL HEATER STOP: Clean up when toggled off mid-cycle
+# ==============================================================
+- id: id_buzz_interval_heater_stop
+  alias: "ID Buzz: Interval Heater Stop"
+  description: "Stop heater when interval mode is disabled"
+  mode: single
+  trigger:
+    - platform: state
+      entity_id: input_boolean.id_buzz_interval_heater
+      to: "off"
+  condition:
+    - condition: state
+      entity_id: input_boolean.id_buzz_climate_active
+      state: "on"
+  action:
+    - service: script.id_buzz_stop_climate
+    - service: input_boolean.turn_off
+      entity_id: input_boolean.id_buzz_climate_active
+
+# ==============================================================
+# 9. KEEP ALIVE: Prevent car from sleeping to keep 230V outlet on
+#    Toggle on/off with input_boolean.id_buzz_keep_alive
+#    Sends wake command every N minutes so the car never enters
+#    deep sleep and the 230V inverter stays powered.
+# ==============================================================
+- id: id_buzz_keep_alive_run
+  alias: "ID Buzz: Keep Alive (230V)"
+  description: >
+    Sends periodic wake commands to prevent the car from sleeping.
+    Keeps the 230V outlet powered for devices like a Mac Mini.
+  mode: single
+  trigger:
+    - platform: state
+      entity_id: input_boolean.id_buzz_keep_alive
+      to: "on"
+  action:
+    - repeat:
+        while:
+          - condition: state
+            entity_id: input_boolean.id_buzz_keep_alive
+            state: "on"
+        sequence:
+          - service: mqtt.publish
+            data:
+              topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/commands/wake-sleep_writetopic"
+              payload: "wake"
+              retain: false
+          - delay:
+              minutes: "{{ states('input_number.id_buzz_keep_alive_interval') | int }}"
+
+# ==============================================================
+# 10. KEEP ALIVE BATTERY GUARD: Auto-disable if battery too low
+# ==============================================================
+- id: id_buzz_keep_alive_battery_guard
+  alias: "ID Buzz: Keep Alive Battery Guard"
+  description: "Auto-disable keep-alive if battery drops below 20%"
+  mode: single
+  trigger:
+    - platform: mqtt
+      topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/drives/primary/level"
+  condition:
+    - condition: state
+      entity_id: input_boolean.id_buzz_keep_alive
+      state: "on"
+    - condition: template
+      value_template: "{{ trigger.payload | float(100) < 20 }}"
+  action:
+    - service: input_boolean.turn_off
+      entity_id: input_boolean.id_buzz_keep_alive
+    - service: notify.mobile_app_iphone
+      data:
+        title: "ID Buzz: Keep-Alive Disabled!"
+        message: "Battery at {{ trigger.payload }}%. Keep-alive stopped to preserve range."
+
+# ==============================================================
+# CAMPING MODE
+# ==============================================================
+
+# 11. CAMPING MODE ON: One-tap setup for camping
+#     Disables climate-at-unlock (no lights flashing when you
+#     open the door at night), reduces charge current for campsite
+#     power, enables keep-alive for 230V, sets charge limit.
+# ==============================================================
+- id: id_buzz_camping_mode_on
+  alias: "ID Buzz: Camping Mode On"
+  description: "Configure car for camping: stealth + power management"
+  mode: single
+  trigger:
+    - platform: state
+      entity_id: input_boolean.id_buzz_camping_mode
+      to: "on"
+  action:
+    # Disable climate-at-unlock (prevents lights when opening doors at night)
+    - service: script.id_buzz_disable_climatization_at_unlock
+    # Reduce charge current for campsite power (8A = ~1.8kW, won't trip breakers)
+    - service: script.id_buzz_reduce_charge_current
+    # Set camping charge limit
+    - service: script.id_buzz_set_charge_limit
+      data:
+        level: "{{ states('input_number.id_buzz_charge_limit_camping') | int }}"
+    # Enable keep-alive for 230V
+    - service: input_boolean.turn_on
+      entity_id: input_boolean.id_buzz_keep_alive
+    - service: notify.mobile_app_iphone
+      data:
+        title: "ID Buzz: Camping Mode Active"
+        message: >
+          Stealth: climate-at-unlock disabled (no lights on door open).
+          Charging: reduced to 8A for campsite.
+          230V: keep-alive enabled.
+
+# 12. CAMPING MODE OFF: Restore normal settings
+- id: id_buzz_camping_mode_off
+  alias: "ID Buzz: Camping Mode Off"
+  mode: single
+  trigger:
+    - platform: state
+      entity_id: input_boolean.id_buzz_camping_mode
+      to: "off"
+  action:
+    # Re-enable climate-at-unlock
+    - service: script.id_buzz_enable_climatization_at_unlock
+    # Restore full charge current
+    - service: script.id_buzz_restore_charge_current
+    # Restore normal charge limit
+    - service: script.id_buzz_set_charge_limit
+      data:
+        level: "80"
+    # Disable keep-alive
+    - service: input_boolean.turn_off
+      entity_id: input_boolean.id_buzz_keep_alive
+    # Disable sleep comfort if on
+    - service: input_boolean.turn_off
+      entity_id: input_boolean.id_buzz_sleep_comfort
+    - service: notify.mobile_app_iphone
+      data:
+        title: "ID Buzz: Camping Mode Off"
+        message: "Normal settings restored. Charge current 16A, climate-at-unlock on."
+
+# ==============================================================
+# 13. SLEEP COMFORT: Periodic gentle heating through the night
+#     Keeps cabin at a comfortable sleeping temperature by running
+#     heater at a lower temp every N minutes. Stops at morning.
+# ==============================================================
+- id: id_buzz_sleep_comfort_run
+  alias: "ID Buzz: Sleep Comfort"
+  description: >
+    Periodically heats cabin to sleep temperature through the night.
+    Runs from quiet hours start until morning wake-up time.
+  mode: single
+  trigger:
+    - platform: state
+      entity_id: input_boolean.id_buzz_sleep_comfort
+      to: "on"
+  action:
+    - repeat:
+        while:
+          - condition: state
+            entity_id: input_boolean.id_buzz_sleep_comfort
+            state: "on"
+        sequence:
+          # Start climate at sleep temperature
+          - service: script.id_buzz_start_climate_at
+            data:
+              target_temp: "{{ states('input_number.id_buzz_sleep_temp') }}"
+          # Let it run for 15 minutes
+          - delay:
+              minutes: 15
+          # Stop climate
+          - service: script.id_buzz_stop_climate
+          # Wait for the configured interval before next cycle
+          - delay:
+              minutes: "{{ (states('input_number.id_buzz_sleep_heat_interval') | int) - 15 }}"
+    # Cleanup
+    - service: script.id_buzz_stop_climate
+
+# 14. SLEEP COMFORT AUTO-OFF: Disable at morning wake-up time
+- id: id_buzz_sleep_comfort_morning_off
+  alias: "ID Buzz: Sleep Comfort Morning Off"
+  mode: single
+  trigger:
+    - platform: template
+      value_template: >
+        {{ now().strftime('%H:%M') == states('input_datetime.id_buzz_morning_wakeup')[:5] }}
+  condition:
+    - condition: state
+      entity_id: input_boolean.id_buzz_sleep_comfort
+      state: "on"
+  action:
+    - service: input_boolean.turn_off
+      entity_id: input_boolean.id_buzz_sleep_comfort
+
+# ==============================================================
+# 15. MORNING WAKE-UP: Pre-heat cabin before you wake up
+# ==============================================================
+- id: id_buzz_morning_wakeup
+  alias: "ID Buzz: Morning Wake-Up Heat"
+  description: "Pre-heat cabin 30 min before your wake-up time"
+  mode: single
+  trigger:
+    - platform: template
+      value_template: >
+        {% set wake = states('input_datetime.id_buzz_morning_wakeup') %}
+        {% set preheat = (today_at(wake) - timedelta(minutes=30)).strftime('%H:%M') %}
+        {{ now().strftime('%H:%M') == preheat }}
+  condition:
+    - condition: state
+      entity_id: input_boolean.id_buzz_camping_mode
+      state: "on"
+  action:
+    - service: script.id_buzz_start_climate_at
+      data:
+        target_temp: "{{ states('input_number.id_buzz_morning_temp') }}"
+    - service: notify.mobile_app_iphone
+      data:
+        title: "Good Morning!"
+        message: "Heating ID Buzz to {{ states('input_number.id_buzz_morning_temp') }}°C for your wake-up."
+
+# ==============================================================
+# 16. BATTERY MONITOR: Camping battery alerts
+# ==============================================================
+- id: id_buzz_camping_battery_alert
+  alias: "ID Buzz: Camping Battery Alert"
+  description: "Alert when battery drops to key levels while camping"
+  mode: queued
+  trigger:
+    - platform: mqtt
+      topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/drives/primary/level"
+  condition:
+    - condition: state
+      entity_id: input_boolean.id_buzz_camping_mode
+      state: "on"
+    - condition: template
+      value_template: >
+        {% set level = trigger.payload | float(100) %}
+        {{ level in [50, 30, 20] }}
+  action:
+    - service: notify.mobile_app_iphone
+      data:
+        title: "ID Buzz: Battery {{ trigger.payload }}%"
+        message: >
+          {% set level = trigger.payload | float %}
+          {% if level <= 20 %}
+            Low battery! Consider plugging in or disabling keep-alive.
+          {% elif level <= 30 %}
+            Battery getting low. ~{{ (level / 3) | round(0) }} hours of 230V remaining.
+          {% else %}
+            Battery status update. Range: check dashboard.
+          {% endif %}

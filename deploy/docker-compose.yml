@@ -1,0 +1,50 @@
+services:
+  # Reverse proxy with automatic HTTPS
+  caddy:
+    container_name: caddy
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+
+  homeassistant:
+    container_name: homeassistant
+    image: ghcr.io/home-assistant/home-assistant:stable
+    restart: unless-stopped
+    ports:
+      - "8123:8123"
+    volumes:
+      - ./ha-config:/config
+      - /etc/localtime:/etc/localtime:ro
+    depends_on:
+      - mosquitto
+
+  mosquitto:
+    container_name: mosquitto
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1883:1883"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      - ./mosquitto/data:/mosquitto/data
+      - ./mosquitto/log:/mosquitto/log
+
+  carconnectivity:
+    container_name: carconnectivity
+    image: python:3.12-slim
+    restart: unless-stopped
+    volumes:
+      - ./cc-config:/app
+    command: ["bash", "-c", "pip install --quiet --root-user-action=ignore carconnectivity carconnectivity-connector-volkswagen carconnectivity-plugin-mqtt carconnectivity-plugin-mqtt_homeassistant && echo 'CarConnectivity ready' && carconnectivity /app/carconnectivity.json"]
+    depends_on:
+      - mosquitto
+
+volumes:
+  caddy_data:
+  caddy_config:

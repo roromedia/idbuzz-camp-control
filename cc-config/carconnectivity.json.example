@@ -1,0 +1,40 @@
+{
+  "carConnectivity": {
+    "log_level": "info",
+    "connectors": [
+      {
+        "type": "volkswagen",
+        "config": {
+          "username": "YOUR_VW_EMAIL",
+          "password": "YOUR_VW_PASSWORD",
+          "spin": "YOUR_SPIN",
+          "interval": 300,
+          "max_age": 300
+        }
+      }
+    ],
+    "plugins": [
+      {
+        "type": "mqtt",
+        "config": {
+          "broker": "mosquitto",
+          "port": 1883,
+          "prefix": "carconnectivity/0",
+          "interval": 60,
+          "inactive_interval": 120
+        }
+      },
+      {
+        "type": "mqtt_homeassistant",
+        "config": {
+          "broker": "mosquitto",
+          "port": 1883,
+          "prefix": "carconnectivity/0",
+          "topic": "homeassistant",
+          "interval": 60,
+          "inactive_interval": 120
+        }
+      }
+    ]
+  }
+}

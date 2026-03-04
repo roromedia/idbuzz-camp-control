@@ -1,0 +1,153 @@
+# ============================================================
+# VW ID Buzz Dashboard for Home Assistant
+# Go to: HA → Settings → Dashboards → Add Dashboard → paste this
+# ============================================================
+
+title: ID Buzz Control
+views:
+  - title: Dashboard
+    path: dashboard
+    icon: mdi:car-electric
+    cards:
+      # --- Status Overview ---
+      - type: entities
+        title: "🚐 ID Buzz Status"
+        show_header_toggle: false
+        entities:
+          # These entities are auto-created by CarConnectivity MQTT
+          # Replace WV2ZZZEB5PH002092 with your actual VIN
+          - entity: sensor.carconnectivity_WV2ZZZEB5PH002092_model
+            name: Model
+          - entity: sensor.carconnectivity_WV2ZZZEB5PH002092_odometer
+            name: Odometer
+          - entity: sensor.carconnectivity_WV2ZZZEB5PH002092_state
+            name: Vehicle State
+          - entity: sensor.carconnectivity_WV2ZZZEB5PH002092_connection_state
+            name: Connection
+
+      # --- Battery & Charging ---
+      - type: gauge
+        entity: sensor.carconnectivity_WV2ZZZEB5PH002092_drives_primary_level
+        name: Battery Level
+        min: 0
+        max: 100
+        severity:
+          green: 50
+          yellow: 20
+          red: 10
+
+      - type: entities
+        title: "🔋 Charging"
+        entities:
+          - entity: sensor.carconnectivity_WV2ZZZEB5PH002092_charging_state
+            name: Charging State
+          - entity: sensor.carconnectivity_WV2ZZZEB5PH002092_drives_primary_range
+            name: Range
+
+      # --- Temperature Sensor ---
+      - type: sensor
+        entity: sensor.outdoor_temperature
+        name: Outside Temperature
+        graph: line
+        hours_to_show: 24
+        detail: 2
+
+      # --- Climate Controls ---
+      - type: entities
+        title: "🌡️ Climate Control"
+        show_header_toggle: false
+        entities:
+          - entity: input_boolean.id_buzz_auto_climate
+            name: Auto Climate
+          - entity: input_number.id_buzz_heat_threshold
+            name: Heat Below
+          - entity: input_number.id_buzz_cool_threshold
+            name: Cool Above
+          - entity: input_number.id_buzz_target_temp
+            name: Target Temp
+          - entity: input_boolean.id_buzz_climate_active
+            name: Climate Running
+          - entity: sensor.id_buzz_climate_action_needed
+            name: Action Needed
+
+      # --- Manual Controls ---
+      - type: horizontal-stack
+        cards:
+          - type: button
+            name: Start Heating
+            icon: mdi:radiator
+            tap_action:
+              action: call-service
+              service: script.id_buzz_start_climate
+            icon_height: 40px
+          - type: button
+            name: Stop Climate
+            icon: mdi:fan-off
+            tap_action:
+              action: call-service
+              service: script.id_buzz_stop_climate
+            icon_height: 40px
+
+      - type: horizontal-stack
+        cards:
+          - type: button
+            name: Lock
+            icon: mdi:car-door-lock
+            tap_action:
+              action: call-service
+              service: script.id_buzz_lock
+            icon_height: 40px
+          - type: button
+            name: Unlock
+            icon: mdi:car-door-lock-open
+            tap_action:
+              action: call-service
+              service: script.id_buzz_unlock
+            icon_height: 40px
+
+      - type: horizontal-stack
+        cards:
+          - type: button
+            name: Flash Lights
+            icon: mdi:car-light-high
+            tap_action:
+              action: call-service
+              service: script.id_buzz_flash
+            icon_height: 40px
+          - type: button
+            name: Refresh Data
+            icon: mdi:refresh
+            tap_action:
+              action: call-service
+              service: script.id_buzz_force_update
+            icon_height: 40px
+
+  - title: Schedule
+    path: schedule
+    icon: mdi:clock-outline
+    cards:
+      # --- Departure Scheduling ---
+      - type: entities
+        title: "⏰ Departure Schedule"
+        entities:
+          - entity: input_datetime.id_buzz_departure_weekday
+            name: Weekday Departure
+          - entity: input_datetime.id_buzz_departure_weekend
+            name: Weekend Departure
+          - entity: input_select.id_buzz_schedule_days
+            name: Active Days
+
+      # --- Automation Status ---
+      - type: entities
+        title: "🤖 Automations"
+        entities:
+          - entity: automation.id_buzz_auto_heat_when_cold
+            name: Cold Night Auto-Heat
+          - entity: automation.id_buzz_auto_cool_when_hot
+            name: Hot Day Auto-Cool
+          - entity: automation.id_buzz_weekday_departure_climate
+            name: Weekday Pre-Heat
+          - entity: automation.id_buzz_weekend_departure_climate
+            name: Weekend Pre-Heat
+          - entity: automation.id_buzz_auto_stop_climate_after_30min
+            name: Auto-Stop Timer

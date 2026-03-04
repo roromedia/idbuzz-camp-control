@@ -1,0 +1,257 @@
+# Home Assistant Configuration for VW ID Buzz Climate Control
+# Place this in your HA config directory: /config/configuration.yaml
+
+homeassistant:
+  name: ID Buzz Control
+  unit_system: metric
+  temperature_unit: C
+  time_zone: Europe/Berlin  # Change to your timezone
+
+# MQTT broker - CarConnectivity publishes here
+mqtt:
+
+# Enable the mobile companion app
+mobile_app:
+
+# Weather integration for outdoor temperature
+# Open-Meteo is free, no API key needed, auto-discovered by HA
+# Alternative: OpenWeatherMap (needs free API key)
+weather:
+
+# Template sensor to extract temperature from weather entity
+template:
+  - sensor:
+      - name: "Outdoor Temperature"
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state: >
+          {{ state_attr('weather.forecast_home', 'temperature') | float(20) }}
+        icon: mdi:thermometer
+
+# Input helpers for user-configurable settings
+input_number:
+  id_buzz_heat_threshold:
+    name: Heating Threshold
+    min: -10
+    max: 15
+    step: 1
+    initial: 10
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer-low
+
+  id_buzz_cool_threshold:
+    name: Cooling Threshold
+    min: 25
+    max: 40
+    step: 1
+    initial: 30
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer-high
+
+  id_buzz_target_temp:
+    name: Target Cabin Temperature
+    min: 16
+    max: 30
+    step: 0.5
+    initial: 23
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer
+
+  id_buzz_battery_temp_threshold:
+    name: Battery Temp Heater Threshold
+    min: -10
+    max: 20
+    step: 1
+    initial: 10
+    unit_of_measurement: "°C"
+    icon: mdi:car-battery
+
+  id_buzz_interval_minutes:
+    name: Heater Interval
+    min: 15
+    max: 120
+    step: 5
+    initial: 60
+    unit_of_measurement: "min"
+    icon: mdi:timer-outline
+
+  id_buzz_interval_max_cycles:
+    name: Max Heater Cycles
+    min: 1
+    max: 20
+    step: 1
+    initial: 10
+    unit_of_measurement: "x"
+    icon: mdi:counter
+
+  id_buzz_keep_alive_interval:
+    name: Keep-Alive Interval
+    min: 5
+    max: 30
+    step: 5
+    initial: 10
+    unit_of_measurement: "min"
+    icon: mdi:timer-refresh-outline
+
+  id_buzz_sleep_temp:
+    name: Sleep Temperature
+    min: 15
+    max: 25
+    step: 0.5
+    initial: 19
+    unit_of_measurement: "°C"
+    icon: mdi:bed-clock
+
+  id_buzz_sleep_heat_interval:
+    name: Night Heat Interval
+    min: 30
+    max: 120
+    step: 15
+    initial: 60
+    unit_of_measurement: "min"
+    icon: mdi:weather-night
+
+  id_buzz_morning_temp:
+    name: Morning Wake-Up Temperature
+    min: 18
+    max: 25
+    step: 0.5
+    initial: 22
+    unit_of_measurement: "°C"
+    icon: mdi:weather-sunny
+
+  id_buzz_charge_limit_camping:
+    name: Camping Charge Limit
+    min: 50
+    max: 100
+    step: 5
+    initial: 80
+    unit_of_measurement: "%"
+    icon: mdi:battery-charging-80
+
+input_boolean:
+  id_buzz_auto_climate:
+    name: Auto Climate Control
+    icon: mdi:thermostat-auto
+    initial: true
+
+  id_buzz_climate_active:
+    name: Climate Currently Active
+    icon: mdi:fan
+    initial: false
+
+  id_buzz_battery_temp_heater:
+    name: Battery Temp Auto-Heater
+    icon: mdi:thermometer-alert
+    initial: false
+
+  id_buzz_interval_heater:
+    name: Interval Heater (Repeat)
+    icon: mdi:timer-sync-outline
+    initial: false
+
+  id_buzz_keep_alive:
+    name: Keep Car Alive (230V On)
+    icon: mdi:power-plug
+    initial: false
+
+  id_buzz_camping_mode:
+    name: Camping Mode
+    icon: mdi:tent
+    initial: false
+
+  id_buzz_sleep_comfort:
+    name: Sleep Comfort (Night Heating)
+    icon: mdi:bed
+    initial: false
+
+input_datetime:
+  id_buzz_departure_weekday:
+    name: Weekday Departure Time
+    has_date: false
+    has_time: true
+    initial: "07:30"
+    icon: mdi:clock-outline
+
+  id_buzz_departure_weekend:
+    name: Weekend Departure Time
+    has_date: false
+    has_time: true
+    initial: "09:00"
+    icon: mdi:clock-outline
+
+  id_buzz_morning_wakeup:
+    name: Morning Wake-Up Time
+    has_date: false
+    has_time: true
+    initial: "07:00"
+    icon: mdi:alarm
+
+  id_buzz_quiet_hours_start:
+    name: Quiet Hours Start
+    has_date: false
+    has_time: true
+    initial: "22:00"
+    icon: mdi:volume-off
+
+  id_buzz_quiet_hours_end:
+    name: Quiet Hours End
+    has_date: false
+    has_time: true
+    initial: "07:00"
+    icon: mdi:volume-high
+
+input_select:
+  id_buzz_schedule_days:
+    name: Active Schedule Days
+    options:
+      - "Weekdays only"
+      - "Weekends only"
+      - "Every day"
+      - "Custom"
+    initial: "Weekdays only"
+    icon: mdi:calendar
+
+# Template sensors for dashboard
+template:
+  - sensor:
+      - name: "ID Buzz Climate Action Needed"
+        state: >
+          {% set temp = states('sensor.outdoor_temperature') | float(20) %}
+          {% set heat_at = states('input_number.id_buzz_heat_threshold') | float(10) %}
+          {% set cool_at = states('input_number.id_buzz_cool_threshold') | float(30) %}
+          {% if temp < heat_at %}
+            heating
+          {% elif temp > cool_at %}
+            cooling
+          {% else %}
+            none
+          {% endif %}
+        icon: >
+          {% if is_state('sensor.id_buzz_climate_action_needed', 'heating') %}
+            mdi:radiator
+          {% elif is_state('sensor.id_buzz_climate_action_needed', 'cooling') %}
+            mdi:snowflake
+          {% else %}
+            mdi:check-circle
+          {% endif %}
+
+# Counter for interval heater cycles
+counter:
+  id_buzz_heater_cycles:
+    name: Heater Cycles Count
+    initial: 0
+    step: 1
+    minimum: 0
+    maximum: 20
+    icon: mdi:counter
+
+# Automations and scripts are in separate files
+automation: !include automations.yaml
+script: !include scripts.yaml
+
+# Logger for debugging
+logger:
+  default: warning
+  logs:
+    homeassistant.components.mqtt: warning

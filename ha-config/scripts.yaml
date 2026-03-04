@@ -1,0 +1,206 @@
+# ============================================================
+# VW ID Buzz Control Scripts
+# VIN: WV2ZZZEB5PH002092
+# Write commands go to {topic}_writetopic
+# ============================================================
+
+id_buzz_start_climate:
+  alias: "ID Buzz: Start Climate"
+  description: "Wake car and start climatization at target temp"
+  sequence:
+    - service: mqtt.publish
+      data:
+        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/commands/wake-sleep_writetopic"
+        payload: "wake"
+        retain: false
+    - delay:
+        seconds: 30
+    - service: mqtt.publish
+      data:
+        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/climatization/settings/target_temperature_writetopic"
+        payload: "{{ states('input_number.id_buzz_target_temp') }}"
+        retain: false
+    - delay:
+        seconds: 5
+    - service: mqtt.publish
+      data:
+        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/climatization/commands/start-stop_writetopic"
+        payload: "start"
+        retain: false
+  mode: single
+
+id_buzz_start_climate_23:
+  alias: "ID Buzz: Start Climate at 23°C"
+  description: "Wake car and start heating to 23°C"
+  sequence:
+    - service: mqtt.publish
+      data:
+        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/commands/wake-sleep_writetopic"
+        payload: "wake"
+        retain: false
+    - delay:
+        seconds: 30
+    - service: mqtt.publish
+      data:
+        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/climatization/settings/target_temperature_writetopic"
+        payload: "23"
+        retain: false
+    - delay:
+        seconds: 5
+    - service: mqtt.publish
+      data:
+        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/climatization/commands/start-stop_writetopic"
+        payload: "start"
+        retain: false
+  mode: single
+
+id_buzz_stop_climate:
+  alias: "ID Buzz: Stop Climate"
+  description: "Stop climatization"
+  sequence:
+    - service: mqtt.publish
+      data:
+        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/climatization/commands/start-stop_writetopic"
+        payload: "stop"
+        retain: false
+  mode: single
+
+id_buzz_lock:
+  alias: "ID Buzz: Lock Doors"
+  sequence:
+    - service: mqtt.publish
+      data:
+        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/commands/lock-unlock_writetopic"
+        payload: "lock"
+        retain: false
+  mode: single
+
+id_buzz_unlock:
+  alias: "ID Buzz: Unlock Doors"
+  sequence:
+    - service: mqtt.publish
+      data:
+        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/commands/lock-unlock_writetopic"
+        payload: "unlock"
+        retain: false
+  mode: single
+
+id_buzz_flash:
+  alias: "ID Buzz: Flash Lights"
+  sequence:
+    - service: mqtt.publish
+      data:
+        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/commands/honk-flash_writetopic"
+        payload: "flash"
+        retain: false
+  mode: single
+
+id_buzz_start_charging:
+  alias: "ID Buzz: Start Charging"
+  sequence:
+    - service: mqtt.publish
+      data:
+        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/charging/commands/start-stop_writetopic"
+        payload: "start"
+        retain: false
+  mode: single
+
+id_buzz_force_update:
+  alias: "ID Buzz: Force Data Refresh"
+  sequence:
+    - service: mqtt.publish
+      data:
+        topic: "carconnectivity/0/commands/update_writetopic"
+        payload: "update"
+        retain: false
+  mode: single
+
+# --- Camping Scripts ---
+
+id_buzz_start_climate_at:
+  alias: "ID Buzz: Start Climate at Specific Temp"
+  description: "Wake car and start climate at a given temperature"
+  fields:
+    target_temp:
+      description: "Target temperature"
+      example: "19"
+  sequence:
+    - service: mqtt.publish
+      data:
+        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/commands/wake-sleep_writetopic"
+        payload: "wake"
+        retain: false
+    - delay:
+        seconds: 30
+    - service: mqtt.publish
+      data:
+        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/climatization/settings/target_temperature_writetopic"
+        payload: "{{ target_temp }}"
+        retain: false
+    - delay:
+        seconds: 5
+    - service: mqtt.publish
+      data:
+        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/climatization/commands/start-stop_writetopic"
+        payload: "start"
+        retain: false
+  mode: single
+
+id_buzz_disable_climatization_at_unlock:
+  alias: "ID Buzz: Disable Climate-at-Unlock"
+  description: "Prevents lights/climate activating when you unlock (camping stealth)"
+  sequence:
+    - service: mqtt.publish
+      data:
+        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/climatization/settings/climatization_at_unlock_writetopic"
+        payload: "False"
+        retain: false
+  mode: single
+
+id_buzz_enable_climatization_at_unlock:
+  alias: "ID Buzz: Enable Climate-at-Unlock"
+  description: "Re-enable climate activation on unlock (normal mode)"
+  sequence:
+    - service: mqtt.publish
+      data:
+        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/climatization/settings/climatization_at_unlock_writetopic"
+        payload: "True"
+        retain: false
+  mode: single
+
+id_buzz_set_charge_limit:
+  alias: "ID Buzz: Set Charge Limit"
+  description: "Set charging target level"
+  fields:
+    level:
+      description: "Target charge percentage"
+      example: "80"
+  sequence:
+    - service: mqtt.publish
+      data:
+        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/charging/settings/target_level_writetopic"
+        payload: "{{ level }}"
+        retain: false
+  mode: single
+
+id_buzz_reduce_charge_current:
+  alias: "ID Buzz: Reduce Charge Current (Camping)"
+  description: "Reduce to 8A to share campsite power without tripping breaker"
+  sequence:
+    - service: mqtt.publish
+      data:
+        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/charging/settings/maximum_current_writetopic"
+        payload: "8"
+        retain: false
+  mode: single
+
+id_buzz_restore_charge_current:
+  alias: "ID Buzz: Restore Full Charge Current"
+  description: "Restore to 16A (home/fast charging)"
+  sequence:
+    - service: mqtt.publish
+      data:
+        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/charging/settings/maximum_current_writetopic"
+        payload: "16"
+        retain: false
+  mode: single

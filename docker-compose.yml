@@ -1,0 +1,37 @@
+services:
+  homeassistant:
+    container_name: homeassistant
+    image: ghcr.io/home-assistant/home-assistant:stable
+    restart: unless-stopped
+    ports:
+      - "8123:8123"
+    volumes:
+      - ./ha-config:/config
+      - /etc/localtime:/etc/localtime:ro
+    depends_on:
+      - mosquitto
+
+  mosquitto:
+    container_name: mosquitto
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      - ./mosquitto/data:/mosquitto/data
+      - ./mosquitto/log:/mosquitto/log
+
+  carconnectivity:
+    container_name: carconnectivity
+    image: python:3.12-slim
+    restart: unless-stopped
+    volumes:
+      - ./cc-config:/app
+    environment:
+      - VW_EMAIL=${VW_EMAIL}
+      - VW_PASSWORD=${VW_PASSWORD}
+      - VW_SPIN=${VW_SPIN}
+    command: ["bash", "-c", "pip install --quiet --root-user-action=ignore carconnectivity carconnectivity-connector-volkswagen carconnectivity-plugin-mqtt carconnectivity-plugin-mqtt_homeassistant && echo 'CarConnectivity installed, starting daemon...' && carconnectivity /app/carconnectivity.json"]
+    depends_on:
+      - mosquitto

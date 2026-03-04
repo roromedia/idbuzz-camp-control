@@ -1,0 +1,11 @@
+# Replace with your domain or use :443 with a self-signed cert
+# Option A: With a domain (automatic HTTPS via Let's Encrypt)
+# ha.yourdomain.com {
+#     reverse_proxy homeassistant:8123
+# }
+
+# Option B: Without a domain (IP-only, self-signed cert)
+:443 {
+    tls internal
+    reverse_proxy homeassistant:8123
+}

@@ -1,0 +1,28 @@
+# Credentials - NEVER commit these
+.env
+cc-config/carconnectivity.json
+
+# Docker volumes
+mosquitto/data/
+mosquitto/log/
+
+# HA runtime
+ha-config/.HA_VERSION
+ha-config/.ha_run.lock
+ha-config/home-assistant.log*
+ha-config/.storage/
+ha-config/home-assistant_v2.db
+ha-config/home-assistant_v2.db-wal
+ha-config/home-assistant_v2.db-shm
+ha-config/.cloud/
+ha-config/tts/
+ha-config/blueprints/
+ha-config/custom_components/
+ha-config/deps/
+
+# Caddy
+caddy_data/
+caddy_config/
+
+# OS
+.DS_Store

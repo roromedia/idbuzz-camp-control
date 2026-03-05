@@ -487,27 +487,10 @@
           - variables:
               selected: "{{ states('input_select.sleep_comfort_mode') }}"
               batt_temp: "{{ states('sensor.id_buzz_pro_battery_temperature_primary') | float(10) }}"
-              effective: >
-                {% if selected == 'Auto' %}
-                  {% if batt_temp <= 8 %}Cold Night
-                  {% elif batt_temp <= 12 %}Medium
-                  {% else %}Mild{% endif %}
-                {% else %}{{ selected }}{% endif %}
-              heat_temp: >
-                {% if effective == 'Cold Night' %}25
-                {% elif effective == 'Medium' %}22
-                {% elif effective == 'Mild' %}21
-                {% else %}22{% endif %}
-              heat_minutes: >
-                {% if effective == 'Cold Night' %}30
-                {% elif effective == 'Medium' %}15
-                {% elif effective == 'Mild' %}15
-                {% else %}15{% endif %}
-              pause_minutes: >
-                {% if effective == 'Cold Night' %}30
-                {% elif effective == 'Medium' %}45
-                {% elif effective == 'Mild' %}75
-                {% else %}45{% endif %}
+              effective: "{% if selected == 'Auto' %}{% if batt_temp <= 8 %}Cold Night{% elif batt_temp <= 12 %}Medium{% else %}Mild{% endif %}{% else %}{{ selected }}{% endif %}"
+              heat_temp: "{% if effective == 'Cold Night' %}25{% elif effective == 'Medium' %}22{% elif effective == 'Mild' %}21{% else %}22{% endif %}"
+              heat_minutes: "{% if effective == 'Cold Night' %}30{% elif effective == 'Medium' %}15{% elif effective == 'Mild' %}15{% else %}15{% endif %}"
+              pause_minutes: "{% if effective == 'Cold Night' %}30{% elif effective == 'Medium' %}45{% elif effective == 'Mild' %}75{% else %}45{% endif %}"
           # Log cycle start
           - service: logbook.log
             data:

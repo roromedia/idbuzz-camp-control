@@ -576,15 +576,24 @@
 # 14b. SLEEP COMFORT MODE OFF: Sync boolean when mode set to Off
 - id: id_buzz_sleep_comfort_mode_off_sync
   alias: "ID Buzz: Sleep Comfort Mode Off Sync"
+  description: >
+    Hard-stop all sleep comfort activity when mode set to Off.
+    Turns off the automation to kill any running loop, stops climate,
+    resets all dashboard helpers, then re-enables the automation.
   mode: single
   trigger:
     - platform: state
       entity_id: input_select.sleep_comfort_mode
       to: "Off"
   action:
+    # Force-stop the running automation loop by turning it off
+    - service: automation.turn_off
+      entity_id: automation.id_buzz_sleep_comfort
+    # Stop any active climate
+    - service: script.id_buzz_stop_climate
+    # Reset all state helpers
     - service: input_boolean.turn_off
       entity_id: input_boolean.id_buzz_sleep_comfort
-    - service: script.id_buzz_stop_climate
     - service: input_text.set_value
       entity_id: input_text.id_buzz_sleep_phase
       data:
@@ -593,6 +602,20 @@
       entity_id: input_text.id_buzz_sleep_effective_mode
       data:
         value: "—"
+    - service: input_text.set_value
+      entity_id: input_text.id_buzz_sleep_cycle_count
+      data:
+        value: "0"
+    # Small delay then re-enable the automation so it can be triggered again
+    - delay:
+        seconds: 2
+    - service: automation.turn_on
+      entity_id: automation.id_buzz_sleep_comfort
+    # Notify
+    - service: notify.mobile_app_iphone
+      data:
+        title: "ID Buzz: Sleep Comfort Stopped"
+        message: "All heating cycles stopped and climate turned off."
 
 # ==============================================================
 # 15. MORNING WAKE-UP: Pre-heat cabin before you wake up

@@ -223,9 +223,64 @@ input_select:
     initial: "Off"
     icon: mdi:bed-clock
 
+input_text:
+  id_buzz_sleep_phase:
+    name: Sleep Comfort Phase
+    initial: "Off"
+    icon: mdi:bed-clock
+    max: 50
+
+  id_buzz_sleep_effective_mode:
+    name: Sleep Comfort Effective Mode
+    initial: "—"
+    icon: mdi:thermostat
+    max: 50
+
+  id_buzz_sleep_cycle_count:
+    name: Sleep Comfort Cycle Count
+    initial: "0"
+    icon: mdi:counter
+    max: 10
+
+input_datetime:
+  id_buzz_sleep_next_action:
+    name: Sleep Comfort Next Action
+    has_date: true
+    has_time: true
+    icon: mdi:timer-outline
+
 # Template sensors for dashboard
 template:
   - sensor:
+      - name: "Sleep Comfort Status"
+        state: "{{ states('input_text.id_buzz_sleep_phase') }}"
+        icon: >
+          {% set phase = states('input_text.id_buzz_sleep_phase') %}
+          {% if phase == 'Heating' %}mdi:radiator
+          {% elif phase == 'Paused' %}mdi:timer-sand
+          {% else %}mdi:bed-clock{% endif %}
+        attributes:
+          mode: "{{ states('input_select.sleep_comfort_mode') }}"
+          effective_mode: "{{ states('input_text.id_buzz_sleep_effective_mode') }}"
+          cycle_count: "{{ states('input_text.id_buzz_sleep_cycle_count') }}"
+          next_action: "{{ states('input_datetime.id_buzz_sleep_next_action') }}"
+          countdown: >
+            {% set target = state_attr('input_datetime.id_buzz_sleep_next_action', 'timestamp') | default(0) %}
+            {% set remaining = target - now().timestamp() %}
+            {% if remaining > 0 %}
+              {{ (remaining / 60) | int }}min
+            {% else %}
+              —
+            {% endif %}
+
+      - name: "Sleep Comfort Countdown"
+        unit_of_measurement: "min"
+        state: >
+          {% set target = state_attr('input_datetime.id_buzz_sleep_next_action', 'timestamp') | default(0) %}
+          {% set remaining = target - now().timestamp() %}
+          {% if remaining > 0 %}{{ (remaining / 60) | round(0) }}{% else %}0{% endif %}
+        icon: mdi:timer-outline
+
       - name: "ID Buzz Climate Action Needed"
         state: >
           {% set temp = states('sensor.outdoor_temperature') | float(20) %}

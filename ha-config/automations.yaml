@@ -469,6 +469,11 @@
     # Sync the boolean helper for dashboard/other automations
     - service: input_boolean.turn_on
       entity_id: input_boolean.id_buzz_sleep_comfort
+    # Reset cycle counter
+    - service: input_text.set_value
+      entity_id: input_text.id_buzz_sleep_cycle_count
+      data:
+        value: "0"
     # Notify on start
     - service: notify.mobile_app_iphone
       data:
@@ -491,6 +496,24 @@
               heat_temp: "{% if effective == 'Cold Night' %}25{% elif effective == 'Medium' %}22{% elif effective == 'Mild' %}21{% else %}22{% endif %}"
               heat_minutes: "{% if effective == 'Cold Night' %}30{% elif effective == 'Medium' %}15{% elif effective == 'Mild' %}15{% else %}15{% endif %}"
               pause_minutes: "{% if effective == 'Cold Night' %}30{% elif effective == 'Medium' %}45{% elif effective == 'Mild' %}75{% else %}45{% endif %}"
+              cycle_num: "{{ (states('input_text.id_buzz_sleep_cycle_count') | int) + 1 }}"
+          # Update dashboard: HEATING phase
+          - service: input_text.set_value
+            entity_id: input_text.id_buzz_sleep_phase
+            data:
+              value: "Heating"
+          - service: input_text.set_value
+            entity_id: input_text.id_buzz_sleep_effective_mode
+            data:
+              value: "{{ effective }} ({{ heat_temp }}°C)"
+          - service: input_text.set_value
+            entity_id: input_text.id_buzz_sleep_cycle_count
+            data:
+              value: "{{ cycle_num }}"
+          - service: input_datetime.set_datetime
+            entity_id: input_datetime.id_buzz_sleep_next_action
+            data:
+              datetime: "{{ (now() + timedelta(minutes=heat_minutes|int)).strftime('%Y-%m-%d %H:%M:%S') }}"
           # Start climate at resolved temperature
           - service: script.id_buzz_start_climate_at
             data:
@@ -500,6 +523,15 @@
               minutes: "{{ heat_minutes | int }}"
           # Stop climate
           - service: script.id_buzz_stop_climate
+          # Update dashboard: PAUSED phase
+          - service: input_text.set_value
+            entity_id: input_text.id_buzz_sleep_phase
+            data:
+              value: "Paused"
+          - service: input_datetime.set_datetime
+            entity_id: input_datetime.id_buzz_sleep_next_action
+            data:
+              datetime: "{{ (now() + timedelta(minutes=pause_minutes|int)).strftime('%Y-%m-%d %H:%M:%S') }}"
           # Pause before next cycle
           - delay:
               minutes: "{{ pause_minutes | int }}"
@@ -507,6 +539,14 @@
     - service: script.id_buzz_stop_climate
     - service: input_boolean.turn_off
       entity_id: input_boolean.id_buzz_sleep_comfort
+    - service: input_text.set_value
+      entity_id: input_text.id_buzz_sleep_phase
+      data:
+        value: "Off"
+    - service: input_text.set_value
+      entity_id: input_text.id_buzz_sleep_effective_mode
+      data:
+        value: "—"
 
 # 14. SLEEP COMFORT AUTO-OFF: Disable at morning wake-up time
 - id: id_buzz_sleep_comfort_morning_off
@@ -541,6 +581,14 @@
     - service: input_boolean.turn_off
       entity_id: input_boolean.id_buzz_sleep_comfort
     - service: script.id_buzz_stop_climate
+    - service: input_text.set_value
+      entity_id: input_text.id_buzz_sleep_phase
+      data:
+        value: "Off"
+    - service: input_text.set_value
+      entity_id: input_text.id_buzz_sleep_effective_mode
+      data:
+        value: "—"
 
 # ==============================================================
 # 15. MORNING WAKE-UP: Pre-heat cabin before you wake up

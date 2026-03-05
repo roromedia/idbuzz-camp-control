@@ -491,15 +491,6 @@
               heat_temp: "{% if effective == 'Cold Night' %}25{% elif effective == 'Medium' %}22{% elif effective == 'Mild' %}21{% else %}22{% endif %}"
               heat_minutes: "{% if effective == 'Cold Night' %}30{% elif effective == 'Medium' %}15{% elif effective == 'Mild' %}15{% else %}15{% endif %}"
               pause_minutes: "{% if effective == 'Cold Night' %}30{% elif effective == 'Medium' %}45{% elif effective == 'Mild' %}75{% else %}45{% endif %}"
-          # Log cycle start
-          - service: logbook.log
-            data:
-              name: "Sleep Comfort"
-              message: >
-                Cycle: {{ effective }} | {{ heat_temp }}°C for {{ heat_minutes }}min,
-                pause {{ pause_minutes }}min | Batt: {{ batt_temp }}°C
-                | SoC: {{ states('sensor.id_buzz_pro_soc_primary') }}%
-              entity_id: input_select.sleep_comfort_mode
           # Start climate at resolved temperature
           - service: script.id_buzz_start_climate_at
             data:

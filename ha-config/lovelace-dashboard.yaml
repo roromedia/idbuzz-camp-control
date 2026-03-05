@@ -122,6 +122,48 @@ views:
               service: script.id_buzz_force_update
             icon_height: 40px
 
+      # --- Sleep Comfort ---
+      - type: markdown
+        title: "Sleep Comfort"
+        content: >
+          **{{ states('sensor.sleep_comfort_status') }}**
+          {% if states('sensor.sleep_comfort_status') != 'Off' %}
+
+          Mode: {{ state_attr('sensor.sleep_comfort_status', 'mode') }}
+          → {{ state_attr('sensor.sleep_comfort_status', 'effective_mode') }}
+
+          Next: {{ state_attr('sensor.sleep_comfort_status', 'countdown') }}
+          | Cycle: {{ state_attr('sensor.sleep_comfort_status', 'cycle_count') }} / {{ state_attr('sensor.sleep_comfort_status', 'total_cycles') }}
+          | Stops at: {{ state_attr('sensor.sleep_comfort_status', 'stops_at') }}
+          {% endif %}
+
+      - type: entities
+        title: "Sleep Comfort Settings"
+        show_header_toggle: false
+        entities:
+          - entity: input_select.sleep_comfort_mode
+            name: Mode
+          - entity: sensor.sleep_comfort_countdown
+            name: Next Action In
+          - entity: input_datetime.id_buzz_morning_wakeup
+            name: Morning Wake-Up (Auto-Off)
+
+      # --- Camping Mode ---
+      - type: entities
+        title: "Camping Mode"
+        show_header_toggle: false
+        entities:
+          - entity: input_boolean.id_buzz_camping_mode
+            name: Camping Mode
+          - entity: input_boolean.id_buzz_keep_alive
+            name: Keep Alive (230V)
+          - entity: input_number.id_buzz_charge_limit_camping
+            name: Camping Charge Limit
+          - entity: input_boolean.id_buzz_interval_heater
+            name: Interval Heater
+          - entity: input_boolean.id_buzz_battery_temp_heater
+            name: Battery Temp Heater
+
   - title: Schedule
     path: schedule
     icon: mdi:clock-outline

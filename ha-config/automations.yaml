@@ -216,6 +216,8 @@
   description: >
     When enabled: monitors battery temperature and starts
     heater to 23°C when it drops below threshold.
+  trace:
+    stored_traces: 20
   mode: single
   trigger:
     - platform: mqtt
@@ -250,6 +252,8 @@
   description: >
     When enabled: starts heater immediately, then repeats every
     N minutes until disabled or max cycles reached.
+  trace:
+    stored_traces: 20
   mode: single
   trigger:
     - platform: state
@@ -323,6 +327,8 @@
   description: >
     Sends periodic wake commands to prevent the car from sleeping.
     Keeps the 230V outlet powered for devices like a Mac Mini.
+  trace:
+    stored_traces: 20
   mode: single
   trigger:
     - platform: state
@@ -379,6 +385,8 @@
 - id: id_buzz_camping_mode_on
   alias: "ID Buzz: Camping Mode On"
   description: "Configure car for camping: stealth + power management"
+  trace:
+    stored_traces: 20
   mode: single
   trigger:
     - platform: state
@@ -440,34 +448,91 @@
 - id: id_buzz_sleep_comfort_run
   alias: "ID Buzz: Sleep Comfort"
   description: >
-    Periodically heats cabin to sleep temperature through the night.
-    Runs from quiet hours start until morning wake-up time.
-  mode: single
+    Periodically heats cabin using one of three presets:
+    Cold Night (25°C, 30min on / 30min off),
+    Medium (22°C, 15min on / 45min off),
+    Mild (21°C, 15min on / 75min off).
+    Auto mode selects preset based on battery temp.
+  trace:
+    stored_traces: 20
+  mode: restart
   trigger:
     - platform: state
-      entity_id: input_boolean.id_buzz_sleep_comfort
-      to: "on"
+      entity_id: input_select.sleep_comfort_mode
+    - platform: homeassistant
+      event: start
+  condition:
+    - condition: template
+      value_template: >
+        {{ states('input_select.sleep_comfort_mode') != 'Off' }}
   action:
+    # Sync the boolean helper for dashboard/other automations
+    - service: input_boolean.turn_on
+      entity_id: input_boolean.id_buzz_sleep_comfort
+    # Notify on start
+    - service: notify.mobile_app_iphone
+      data:
+        title: "ID Buzz: Sleep Comfort Started"
+        message: >
+          Mode: {{ states('input_select.sleep_comfort_mode') }}
+          | Batt: {{ states('sensor.id_buzz_pro_battery_temperature_primary') }}°C
+          | SoC: {{ states('sensor.id_buzz_pro_soc_primary') }}%
     - repeat:
         while:
-          - condition: state
-            entity_id: input_boolean.id_buzz_sleep_comfort
-            state: "on"
+          - condition: template
+            value_template: >
+              {{ states('input_select.sleep_comfort_mode') != 'Off' }}
         sequence:
-          # Start climate at sleep temperature
+          # Resolve effective mode each cycle (Auto reads battery temp)
+          - variables:
+              selected: "{{ states('input_select.sleep_comfort_mode') }}"
+              batt_temp: "{{ states('sensor.id_buzz_pro_battery_temperature_primary') | float(10) }}"
+              effective: >
+                {% if selected == 'Auto' %}
+                  {% if batt_temp <= 8 %}Cold Night
+                  {% elif batt_temp <= 12 %}Medium
+                  {% else %}Mild{% endif %}
+                {% else %}{{ selected }}{% endif %}
+              heat_temp: >
+                {% if effective == 'Cold Night' %}25
+                {% elif effective == 'Medium' %}22
+                {% elif effective == 'Mild' %}21
+                {% else %}22{% endif %}
+              heat_minutes: >
+                {% if effective == 'Cold Night' %}30
+                {% elif effective == 'Medium' %}15
+                {% elif effective == 'Mild' %}15
+                {% else %}15{% endif %}
+              pause_minutes: >
+                {% if effective == 'Cold Night' %}30
+                {% elif effective == 'Medium' %}45
+                {% elif effective == 'Mild' %}75
+                {% else %}45{% endif %}
+          # Log cycle start
+          - service: logbook.log
+            data:
+              name: "Sleep Comfort"
+              message: >
+                Cycle: {{ effective }} | {{ heat_temp }}°C for {{ heat_minutes }}min,
+                pause {{ pause_minutes }}min | Batt: {{ batt_temp }}°C
+                | SoC: {{ states('sensor.id_buzz_pro_soc_primary') }}%
+              entity_id: input_select.sleep_comfort_mode
+          # Start climate at resolved temperature
           - service: script.id_buzz_start_climate_at
             data:
-              target_temp: "{{ states('input_number.id_buzz_sleep_temp') }}"
-          # Let it run for 15 minutes
+              target_temp: "{{ heat_temp }}"
+          # Heat for the resolved duration
           - delay:
-              minutes: 15
+              minutes: "{{ heat_minutes | int }}"
           # Stop climate
           - service: script.id_buzz_stop_climate
-          # Wait for the configured interval before next cycle
+          # Pause before next cycle
           - delay:
-              minutes: "{{ (states('input_number.id_buzz_sleep_heat_interval') | int) - 15 }}"
-    # Cleanup
+              minutes: "{{ pause_minutes | int }}"
+    # Cleanup when loop ends
     - service: script.id_buzz_stop_climate
+    - service: input_boolean.turn_off
+      entity_id: input_boolean.id_buzz_sleep_comfort
 
 # 14. SLEEP COMFORT AUTO-OFF: Disable at morning wake-up time
 - id: id_buzz_sleep_comfort_morning_off
@@ -478,12 +543,30 @@
       value_template: >
         {{ now().strftime('%H:%M') == states('input_datetime.id_buzz_morning_wakeup')[:5] }}
   condition:
-    - condition: state
+    - condition: template
+      value_template: >
+        {{ states('input_select.sleep_comfort_mode') != 'Off' }}
+  action:
+    # Setting mode to Off stops the sleep comfort automation (mode: restart)
+    - service: input_select.select_option
+      entity_id: input_select.sleep_comfort_mode
+      data:
+        option: "Off"
+    - service: input_boolean.turn_off
       entity_id: input_boolean.id_buzz_sleep_comfort
-      state: "on"
+
+# 14b. SLEEP COMFORT MODE OFF: Sync boolean when mode set to Off
+- id: id_buzz_sleep_comfort_mode_off_sync
+  alias: "ID Buzz: Sleep Comfort Mode Off Sync"
+  mode: single
+  trigger:
+    - platform: state
+      entity_id: input_select.sleep_comfort_mode
+      to: "Off"
   action:
     - service: input_boolean.turn_off
       entity_id: input_boolean.id_buzz_sleep_comfort
+    - service: script.id_buzz_stop_climate
 
 # ==============================================================
 # 15. MORNING WAKE-UP: Pre-heat cabin before you wake up

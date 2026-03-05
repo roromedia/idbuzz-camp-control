@@ -212,6 +212,17 @@ input_select:
     initial: "Weekdays only"
     icon: mdi:calendar
 
+  sleep_comfort_mode:
+    name: Sleep Comfort Mode
+    options:
+      - "Off"
+      - "Auto"
+      - "Cold Night"
+      - "Medium"
+      - "Mild"
+    initial: "Off"
+    icon: mdi:bed-clock
+
 # Template sensors for dashboard
 template:
   - sensor:

@@ -24,5 +24,17 @@ ha-config/deps/
 caddy_data/
 caddy_config/
 
+# Claude Code / MCP
+.claude/
+.claude-flow/
+.hive-mind/
+.swarm/
+.mcp.json
+CLAUDE.md
+
+# Logs & monitoring scripts (contain tokens)
+logs/
+scripts/
+
 # OS
 .DS_Store

@@ -469,11 +469,15 @@
     # Sync the boolean helper for dashboard/other automations
     - service: input_boolean.turn_on
       entity_id: input_boolean.id_buzz_sleep_comfort
-    # Reset cycle counter
+    # Reset cycle counter and record start time
     - service: input_text.set_value
       entity_id: input_text.id_buzz_sleep_cycle_count
       data:
         value: "0"
+    - service: input_datetime.set_datetime
+      entity_id: input_datetime.id_buzz_sleep_started_at
+      data:
+        datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
     # Notify on start
     - service: notify.mobile_app_iphone
       data:

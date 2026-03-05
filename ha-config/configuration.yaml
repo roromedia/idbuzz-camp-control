@@ -249,6 +249,12 @@ input_datetime:
     has_time: true
     icon: mdi:timer-outline
 
+  id_buzz_sleep_started_at:
+    name: Sleep Comfort Started At
+    has_date: true
+    has_time: true
+    icon: mdi:clock-start
+
 # Template sensors for dashboard
 template:
   - sensor:
@@ -270,6 +276,45 @@ template:
             {% if remaining > 0 %}{{ (remaining / 60) | int }}min{% else %}—{% endif %}
           total_cycles: "{% set eff = states('input_text.id_buzz_sleep_effective_mode') %}{% if 'Cold Night' in eff %}{% set cm = 60 %}{% elif 'Medium' in eff %}{% set cm = 60 %}{% elif 'Mild' in eff %}{% set cm = 90 %}{% else %}{% set cm = 60 %}{% endif %}{% set wh = state_attr('input_datetime.id_buzz_morning_wakeup', 'hour') | int(7) %}{% set wm = state_attr('input_datetime.id_buzz_morning_wakeup', 'minute') | int(0) %}{% set wt = now().replace(hour=wh, minute=wm, second=0, microsecond=0) %}{% if wt < now() %}{% set wt = wt + timedelta(days=1) %}{% endif %}{% set ml = ((wt - now()).total_seconds() / 60) | int %}{% if ml > 0 %}{{ (ml / cm) | round(0) }}{% else %}0{% endif %}"
           stops_at: "{{ '%02d:%02d' | format(state_attr('input_datetime.id_buzz_morning_wakeup', 'hour') | int(7), state_attr('input_datetime.id_buzz_morning_wakeup', 'minute') | int(0)) }}"
+          schedule: >
+            {% set eff = states('input_text.id_buzz_sleep_effective_mode') %}
+            {% if 'Cold Night' in eff %}{% set hm = 30 %}{% set pm = 30 %}
+            {% elif 'Medium' in eff %}{% set hm = 15 %}{% set pm = 45 %}
+            {% elif 'Mild' in eff %}{% set hm = 15 %}{% set pm = 75 %}
+            {% else %}{% set hm = 15 %}{% set pm = 45 %}{% endif %}
+            {% set start_ts = state_attr('input_datetime.id_buzz_sleep_started_at', 'timestamp') | default(0) %}
+            {% set wh = state_attr('input_datetime.id_buzz_morning_wakeup', 'hour') | int(7) %}
+            {% set wm = state_attr('input_datetime.id_buzz_morning_wakeup', 'minute') | int(0) %}
+            {% set wt = now().replace(hour=wh, minute=wm, second=0, microsecond=0) %}
+            {% if wt < now() %}{% set wt = wt + timedelta(days=1) %}{% endif %}
+            {% set cur = states('input_text.id_buzz_sleep_cycle_count') | int(0) %}
+            {% set phase = states('input_text.id_buzz_sleep_phase') %}
+            {% if start_ts > 0 %}
+            {% set ns = namespace(t=start_ts | timestamp_local | as_datetime, lines=[]) %}
+            {% set total = ((wt - ns.t).total_seconds() / 60) | int %}
+            {% set cycles = (total / (hm + pm)) | int %}
+            {% if cycles > 20 %}{% set cycles = 20 %}{% endif %}
+            {% for i in range(1, cycles + 1) %}
+            {% set h_start = ns.t.strftime('%H:%M') %}
+            {% set ns.t = ns.t + timedelta(minutes=hm) %}
+            {% set h_end = ns.t.strftime('%H:%M') %}
+            {% set ns.t = ns.t + timedelta(minutes=pm) %}
+            {% set p_end = ns.t.strftime('%H:%M') %}
+            {% if i == cur and phase == 'Heating' %}
+            {% set ns.lines = ns.lines + ['**' ~ i ~ ': Heat ' ~ h_start ~ '–' ~ h_end ~ '** ← now'] %}
+            {% elif i == cur and phase == 'Paused' %}
+            {% set ns.lines = ns.lines + ['' ~ i ~ ': Heat ' ~ h_start ~ '–' ~ h_end ~ ''] %}
+            {% set ns.lines = ns.lines + ['**' ~ i ~ ': Sleep ' ~ h_end ~ '–' ~ p_end ~ '** ← now'] %}
+            {% elif i < cur %}
+            {% set ns.lines = ns.lines + ['~~' ~ i ~ ': Heat ' ~ h_start ~ '–' ~ h_end ~ '~~'] %}
+            {% set ns.lines = ns.lines + ['~~' ~ i ~ ': Sleep ' ~ h_end ~ '–' ~ p_end ~ '~~'] %}
+            {% else %}
+            {% set ns.lines = ns.lines + ['' ~ i ~ ': Heat ' ~ h_start ~ '–' ~ h_end ~ ''] %}
+            {% set ns.lines = ns.lines + ['' ~ i ~ ': Sleep ' ~ h_end ~ '–' ~ p_end ~ ''] %}
+            {% endif %}
+            {% endfor %}
+            {{ ns.lines | join('\n') }}
+            {% else %}—{% endif %}
 
       - name: "Sleep Comfort Countdown"
         unit_of_measurement: "min"

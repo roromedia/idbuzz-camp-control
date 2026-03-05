@@ -1,0 +1,17 @@
+type: markdown
+title: "Sleep Comfort"
+content: >
+  **{{ states('sensor.sleep_comfort_status') }}**
+  {% if states('sensor.sleep_comfort_status') != 'Off' %}
+
+  Mode: {{ state_attr('sensor.sleep_comfort_status', 'mode') }}
+  → {{ state_attr('sensor.sleep_comfort_status', 'effective_mode') }}
+
+  Next: {{ state_attr('sensor.sleep_comfort_status', 'countdown') }}
+  | Cycle: {{ state_attr('sensor.sleep_comfort_status', 'cycle_count') }} / {{ state_attr('sensor.sleep_comfort_status', 'total_cycles') }}
+  | Stops at: {{ state_attr('sensor.sleep_comfort_status', 'stops_at') }}
+
+  ---
+
+  {{ state_attr('sensor.sleep_comfort_status', 'schedule') }}
+  {% endif %}

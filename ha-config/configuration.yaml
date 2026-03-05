@@ -268,22 +268,8 @@ template:
             {% set target = state_attr('input_datetime.id_buzz_sleep_next_action', 'timestamp') | default(0) %}
             {% set remaining = target - now().timestamp() %}
             {% if remaining > 0 %}{{ (remaining / 60) | int }}min{% else %}—{% endif %}
-          total_cycles: >
-            {% set eff = states('input_text.id_buzz_sleep_effective_mode') %}
-            {% if 'Cold Night' in eff %}{% set cycle_min = 60 %}
-            {% elif 'Medium' in eff %}{% set cycle_min = 60 %}
-            {% elif 'Mild' in eff %}{% set cycle_min = 90 %}
-            {% else %}{% set cycle_min = 60 %}{% endif %}
-            {% set wakeup = states('input_datetime.id_buzz_morning_wakeup') %}
-            {% set wake_h = wakeup[:2] | int %}
-            {% set wake_m = wakeup[3:5] | int %}
-            {% set wake_today = now().replace(hour=wake_h, minute=wake_m, second=0, microsecond=0) %}
-            {% if wake_today < now() %}{% set wake_target = wake_today + timedelta(days=1) %}
-            {% else %}{% set wake_target = wake_today %}{% endif %}
-            {% set mins_left = ((wake_target - now()).total_seconds() / 60) | int %}
-            {% if mins_left > 0 and cycle_min > 0 %}{{ (mins_left / cycle_min) | round(0) }}{% else %}0{% endif %}
-          stops_at: >
-            {{ states('input_datetime.id_buzz_morning_wakeup')[:5] }}
+          total_cycles: "{% set eff = states('input_text.id_buzz_sleep_effective_mode') %}{% if 'Cold Night' in eff %}{% set cm = 60 %}{% elif 'Medium' in eff %}{% set cm = 60 %}{% elif 'Mild' in eff %}{% set cm = 90 %}{% else %}{% set cm = 60 %}{% endif %}{% set wh = state_attr('input_datetime.id_buzz_morning_wakeup', 'hour') | int(7) %}{% set wm = state_attr('input_datetime.id_buzz_morning_wakeup', 'minute') | int(0) %}{% set wt = now().replace(hour=wh, minute=wm, second=0, microsecond=0) %}{% if wt < now() %}{% set wt = wt + timedelta(days=1) %}{% endif %}{% set ml = ((wt - now()).total_seconds() / 60) | int %}{% if ml > 0 %}{{ (ml / cm) | round(0) }}{% else %}0{% endif %}"
+          stops_at: "{{ '%02d:%02d' | format(state_attr('input_datetime.id_buzz_morning_wakeup', 'hour') | int(7), state_attr('input_datetime.id_buzz_morning_wakeup', 'minute') | int(0)) }}"
 
       - name: "Sleep Comfort Countdown"
         unit_of_measurement: "min"

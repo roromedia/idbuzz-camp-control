@@ -301,16 +301,17 @@ template:
             {% set ns.t = ns.t + timedelta(minutes=pm) %}
             {% set p_end = ns.t.strftime('%H:%M') %}
             {% if i == cur and phase == 'Heating' %}
-            {% set ns.lines = ns.lines + ['**' ~ i ~ ': Heat ' ~ h_start ~ '–' ~ h_end ~ '** ← now'] %}
+            {% set ns.lines = ns.lines + ['**' ~ i ~ ': Heat ' ~ h_start ~ '–' ~ h_end ~ ' ← now**'] %}
+            {% set ns.lines = ns.lines + [i ~ ': Sleep ' ~ h_end ~ '–' ~ p_end] %}
             {% elif i == cur and phase == 'Paused' %}
-            {% set ns.lines = ns.lines + ['' ~ i ~ ': Heat ' ~ h_start ~ '–' ~ h_end ~ ''] %}
-            {% set ns.lines = ns.lines + ['**' ~ i ~ ': Sleep ' ~ h_end ~ '–' ~ p_end ~ '** ← now'] %}
+            {% set ns.lines = ns.lines + ['~~' ~ i ~ ': Heat ' ~ h_start ~ '–' ~ h_end ~ '~~'] %}
+            {% set ns.lines = ns.lines + ['**' ~ i ~ ': Sleep ' ~ h_end ~ '–' ~ p_end ~ ' ← now**'] %}
             {% elif i < cur %}
             {% set ns.lines = ns.lines + ['~~' ~ i ~ ': Heat ' ~ h_start ~ '–' ~ h_end ~ '~~'] %}
             {% set ns.lines = ns.lines + ['~~' ~ i ~ ': Sleep ' ~ h_end ~ '–' ~ p_end ~ '~~'] %}
             {% else %}
-            {% set ns.lines = ns.lines + ['' ~ i ~ ': Heat ' ~ h_start ~ '–' ~ h_end ~ ''] %}
-            {% set ns.lines = ns.lines + ['' ~ i ~ ': Sleep ' ~ h_end ~ '–' ~ p_end ~ ''] %}
+            {% set ns.lines = ns.lines + [i ~ ': Heat ' ~ h_start ~ '–' ~ h_end] %}
+            {% set ns.lines = ns.lines + [i ~ ': Sleep ' ~ h_end ~ '–' ~ p_end] %}
             {% endif %}
             {% endfor %}
             {{ ns.lines | join('\n') }}

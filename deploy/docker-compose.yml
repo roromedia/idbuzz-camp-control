@@ -1,17 +1,4 @@
 services:
-  # Reverse proxy with automatic HTTPS
-  caddy:
-    container_name: caddy
-    image: caddy:2
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile
-      - caddy_data:/data
-      - caddy_config:/config
-
   homeassistant:
     container_name: homeassistant
     image: ghcr.io/home-assistant/home-assistant:stable
@@ -45,6 +32,3 @@ services:
     depends_on:
       - mosquitto
 
-volumes:
-  caddy_data:
-  caddy_config:

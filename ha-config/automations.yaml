@@ -496,10 +496,12 @@
           - variables:
               selected: "{{ states('input_select.sleep_comfort_mode') }}"
               batt_temp: "{{ states('sensor.id_buzz_pro_battery_temperature_primary') | float(10) }}"
-              effective: "{% if selected == 'Auto' %}{% if batt_temp <= 8 %}Cold Night{% elif batt_temp <= 12 %}Medium{% else %}Mild{% endif %}{% else %}{{ selected }}{% endif %}"
-              heat_temp: "{% if effective == 'Cold Night' %}25{% elif effective == 'Medium' %}22{% elif effective == 'Mild' %}21{% else %}22{% endif %}"
-              heat_minutes: "{% if effective == 'Cold Night' %}30{% elif effective == 'Medium' %}15{% elif effective == 'Mild' %}15{% else %}15{% endif %}"
-              pause_minutes: "{% if effective == 'Cold Night' %}30{% elif effective == 'Medium' %}45{% elif effective == 'Mild' %}75{% else %}45{% endif %}"
+              auto_cold: "{{ states('input_number.id_buzz_sc_auto_cold_below') | float(8) }}"
+              auto_medium: "{{ states('input_number.id_buzz_sc_auto_medium_below') | float(12) }}"
+              effective: "{% if selected == 'Auto' %}{% if batt_temp <= auto_cold %}Cold Night{% elif batt_temp <= auto_medium %}Medium{% else %}Mild{% endif %}{% else %}{{ selected }}{% endif %}"
+              heat_temp: "{% if effective == 'Cold Night' %}{{ states('input_number.id_buzz_sc_cold_temp') | int }}{% elif effective == 'Medium' %}{{ states('input_number.id_buzz_sc_medium_temp') | int }}{% elif effective == 'Mild' %}{{ states('input_number.id_buzz_sc_mild_temp') | int }}{% else %}22{% endif %}"
+              heat_minutes: "{% if effective == 'Cold Night' %}{{ states('input_number.id_buzz_sc_cold_heat') | int }}{% elif effective == 'Medium' %}{{ states('input_number.id_buzz_sc_medium_heat') | int }}{% elif effective == 'Mild' %}{{ states('input_number.id_buzz_sc_mild_heat') | int }}{% else %}15{% endif %}"
+              pause_minutes: "{% if effective == 'Cold Night' %}{{ states('input_number.id_buzz_sc_cold_pause') | int }}{% elif effective == 'Medium' %}{{ states('input_number.id_buzz_sc_medium_pause') | int }}{% elif effective == 'Mild' %}{{ states('input_number.id_buzz_sc_mild_pause') | int }}{% else %}45{% endif %}"
               cycle_num: "{{ (states('input_text.id_buzz_sleep_cycle_count') | int) + 1 }}"
           # Update dashboard: HEATING phase
           - service: input_text.set_value

@@ -1,0 +1,45 @@
+type: vertical-stack
+cards:
+  - type: entities
+    title: "Auto Mode Thresholds"
+    show_header_toggle: false
+    entities:
+      - entity: input_number.id_buzz_sc_auto_cold_below
+        name: "Cold Night when battery below"
+      - entity: input_number.id_buzz_sc_auto_medium_below
+        name: "Medium when battery below"
+      - type: section
+        label: "(Above Medium threshold → Mild)"
+
+  - type: entities
+    title: "Cold Night"
+    show_header_toggle: false
+    entities:
+      - entity: input_number.id_buzz_sc_cold_temp
+        name: "Temperature"
+      - entity: input_number.id_buzz_sc_cold_heat
+        name: "Heat duration"
+      - entity: input_number.id_buzz_sc_cold_pause
+        name: "Pause duration"
+
+  - type: entities
+    title: "Medium"
+    show_header_toggle: false
+    entities:
+      - entity: input_number.id_buzz_sc_medium_temp
+        name: "Temperature"
+      - entity: input_number.id_buzz_sc_medium_heat
+        name: "Heat duration"
+      - entity: input_number.id_buzz_sc_medium_pause
+        name: "Pause duration"
+
+  - type: entities
+    title: "Mild"
+    show_header_toggle: false
+    entities:
+      - entity: input_number.id_buzz_sc_mild_temp
+        name: "Temperature"
+      - entity: input_number.id_buzz_sc_mild_heat
+        name: "Heat duration"
+      - entity: input_number.id_buzz_sc_mild_pause
+        name: "Pause duration"

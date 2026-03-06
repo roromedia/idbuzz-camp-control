@@ -1,6 +1,15 @@
 type: vertical-stack
 cards:
   - type: entities
+    title: "Schedule"
+    show_header_toggle: false
+    entities:
+      - entity: input_datetime.id_buzz_quiet_hours_start
+        name: "Sleep Comfort earliest start"
+      - entity: input_datetime.id_buzz_morning_wakeup
+        name: "Auto-Off (morning)"
+
+  - type: entities
     title: "Auto Mode Thresholds"
     show_header_toggle: false
     entities:

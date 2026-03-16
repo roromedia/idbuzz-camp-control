@@ -1,8 +1,28 @@
 # ID Buzz Camp Control
 
-Self-hosted camping automation for the VW ID.Buzz using Home Assistant, MQTT, and CarConnectivity.
+**The camping companion the ID.Buzz should have shipped with.**
 
-Built for the VW ID. family community. Control climate, manage sleep comfort cycles, enable camping mode, and monitor your vehicle — all from your phone or any browser.
+The VW ID.Buzz is one of the best electric vans for camping — but its software leaves you hanging when you actually sleep in it. No night heating cycles. No way to keep the cabin warm without draining the battery. No camping-optimized charge management. And no way to control any of it from your phone while you're in your sleeping bag.
+
+**ID Buzz Camp Control** fills that gap. It's a self-hosted automation system that turns your ID.Buzz into a proper camper van — with intelligent sleep comfort heating, one-tap camping mode, battery-aware temperature management, and a full dashboard on your phone, Apple CarPlay, or even through an AI assistant like Claude.
+
+### Why this exists
+
+- You're camping in your ID.Buzz and it's 3°C outside. You want the heater to run for 15 minutes every hour — not all night, just enough to stay comfortable. **VW doesn't offer this.**
+- You want different heating strategies for different weather: aggressive on freezing nights, gentle on cool evenings, automatic based on conditions. **VW doesn't offer this.**
+- You want to see battery SoC, charging state, and heating schedule from your phone while lying in bed. **VW's app can't do this in real-time.**
+- You want to say *"Hey Claude, it's freezing — set sleep comfort to Cold Night"* and have it just work. **Now it does.**
+
+### Key features at a glance
+
+- **Smart Sleep Comfort** — 3 presets + Auto mode that reads battery temperature and adapts
+- **Camping Mode** — one toggle for stealth settings, reduced charge current, 230V keep-alive
+- **Full Dashboard** — real-time status on phone, tablet, CarPlay, Android Auto, and widgets
+- **AI Control** — natural language control via Claude Desktop or Claude Code (MCP protocol)
+- **Emergency Stop** — one button kills all heating instantly
+- **Configurable** — every temperature, timing, and threshold adjustable from the dashboard
+- **Self-hosted** — runs on a €4/mo VPS, no cloud lock-in, your data stays yours
+- **Open source** — MIT licensed, built for the ID. family community
 
 ## Features
 
@@ -213,9 +233,19 @@ To use: **Edit Dashboard → Add Card → Manual → paste YAML content**
 
 This setup supports **Model Context Protocol (MCP)** via [mcp-server-home-assistant](https://github.com/allenporter/mcp-server-home-assistant), allowing you to control your ID.Buzz through AI assistants like **Claude Desktop** or **Claude Code** using natural language.
 
-### Setup
+### Create a Long-Lived Access Token
 
-Add to your Claude Desktop config (`claude_desktop_config.json`):
+1. Open your Home Assistant instance in a browser
+2. Click your **profile** (bottom-left of the sidebar)
+3. Go to the **Security** tab
+4. Scroll to **Long-lived access tokens**
+5. Click **Create Token**, give it a name (e.g., "Claude MCP")
+6. **Copy the token immediately** — it's only shown once
+
+### Setup for Claude Desktop
+
+Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
+
 ```json
 {
   "mcpServers": {
@@ -230,6 +260,17 @@ Add to your Claude Desktop config (`claude_desktop_config.json`):
   }
 }
 ```
+
+### Setup for Claude Code
+
+Add via CLI:
+```bash
+claude mcp add home-assistant -- uvx mcp-server-home-assistant \
+  --url ws://YOUR_HA_HOST:8123/api/websocket \
+  --token YOUR_LONG_LIVED_ACCESS_TOKEN
+```
+
+> **Note:** Requires Python 3.10+ and `uvx` (install via `pip install uv`).
 
 ### Example prompts
 

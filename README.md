@@ -128,7 +128,7 @@ All services run in Docker containers. No cloud dependency except the VW API.
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/idbuzz-camp-control.git /opt/id-buzz-control
+git clone https://github.com/roromedia/idbuzz-camp-control.git /opt/id-buzz-control
 cd /opt/id-buzz-control
 ```
 

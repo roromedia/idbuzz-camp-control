@@ -58,7 +58,7 @@ if [ -d "$REMOTE_DIR/.git" ]; then
     cd $REMOTE_DIR && git pull
     echo "Repository updated."
 else
-    git clone https://github.com/YOUR_USERNAME/idbuzz-camp-control.git $REMOTE_DIR
+    git clone https://github.com/roromedia/idbuzz-camp-control.git $REMOTE_DIR
     echo "Repository cloned."
 fi
 REPO

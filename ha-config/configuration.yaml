@@ -93,27 +93,27 @@ input_number:
     unit_of_measurement: "min"
     icon: mdi:timer-refresh-outline
 
-  # --- Sleep Comfort: Cold Night tier ---
-  id_buzz_sc_cold_temp:
-    name: "SC Cold Night: Temperature"
-    min: 18
+  # --- Sleep Comfort: Intensive tier (cold nights / hot days) ---
+  id_buzz_sc_intensive_temp:
+    name: "SC Intensive: Target Temperature"
+    min: 16
     max: 30
     step: 1
     initial: 25
     unit_of_measurement: "°C"
-    icon: mdi:snowflake-thermometer
+    icon: mdi:thermostat
 
-  id_buzz_sc_cold_heat:
-    name: "SC Cold Night: Heat Duration"
+  id_buzz_sc_intensive_duration:
+    name: "SC Intensive: Climate Duration"
     min: 10
     max: 60
     step: 5
     initial: 30
     unit_of_measurement: "min"
-    icon: mdi:radiator
+    icon: mdi:fan
 
-  id_buzz_sc_cold_pause:
-    name: "SC Cold Night: Pause Duration"
+  id_buzz_sc_intensive_pause:
+    name: "SC Intensive: Pause Duration"
     min: 10
     max: 120
     step: 5
@@ -121,27 +121,27 @@ input_number:
     unit_of_measurement: "min"
     icon: mdi:timer-sand
 
-  # --- Sleep Comfort: Medium tier ---
-  id_buzz_sc_medium_temp:
-    name: "SC Medium: Temperature"
-    min: 18
+  # --- Sleep Comfort: Standard tier ---
+  id_buzz_sc_standard_temp:
+    name: "SC Standard: Target Temperature"
+    min: 16
     max: 30
     step: 1
     initial: 22
     unit_of_measurement: "°C"
-    icon: mdi:thermometer
+    icon: mdi:thermostat
 
-  id_buzz_sc_medium_heat:
-    name: "SC Medium: Heat Duration"
+  id_buzz_sc_standard_duration:
+    name: "SC Standard: Climate Duration"
     min: 10
     max: 60
     step: 5
     initial: 15
     unit_of_measurement: "min"
-    icon: mdi:radiator
+    icon: mdi:fan
 
-  id_buzz_sc_medium_pause:
-    name: "SC Medium: Pause Duration"
+  id_buzz_sc_standard_pause:
+    name: "SC Standard: Pause Duration"
     min: 10
     max: 120
     step: 5
@@ -149,27 +149,27 @@ input_number:
     unit_of_measurement: "min"
     icon: mdi:timer-sand
 
-  # --- Sleep Comfort: Mild tier ---
-  id_buzz_sc_mild_temp:
-    name: "SC Mild: Temperature"
+  # --- Sleep Comfort: Eco tier (mild conditions) ---
+  id_buzz_sc_eco_temp:
+    name: "SC Eco: Target Temperature"
     min: 16
-    max: 28
+    max: 30
     step: 1
     initial: 21
     unit_of_measurement: "°C"
-    icon: mdi:thermometer-low
+    icon: mdi:thermostat
 
-  id_buzz_sc_mild_heat:
-    name: "SC Mild: Heat Duration"
+  id_buzz_sc_eco_duration:
+    name: "SC Eco: Climate Duration"
     min: 10
     max: 60
     step: 5
     initial: 15
     unit_of_measurement: "min"
-    icon: mdi:radiator
+    icon: mdi:fan
 
-  id_buzz_sc_mild_pause:
-    name: "SC Mild: Pause Duration"
+  id_buzz_sc_eco_pause:
+    name: "SC Eco: Pause Duration"
     min: 10
     max: 120
     step: 5
@@ -178,21 +178,39 @@ input_number:
     icon: mdi:timer-sand
 
   # --- Sleep Comfort: Auto mode thresholds ---
-  id_buzz_sc_auto_cold_below:
-    name: "SC Auto: Cold Night below"
-    min: 0
+  id_buzz_sc_auto_intensive_below:
+    name: "SC Auto: Intensive below"
+    min: -10
     max: 20
     step: 1
     initial: 8
     unit_of_measurement: "°C"
     icon: mdi:thermometer-chevron-down
 
-  id_buzz_sc_auto_medium_below:
-    name: "SC Auto: Medium below"
+  id_buzz_sc_auto_standard_below:
+    name: "SC Auto: Standard below"
     min: 0
     max: 25
     step: 1
     initial: 12
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer-chevron-up
+
+  id_buzz_sc_auto_intensive_above:
+    name: "SC Auto: Intensive above"
+    min: 20
+    max: 45
+    step: 1
+    initial: 28
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer-alert
+
+  id_buzz_sc_auto_standard_above:
+    name: "SC Auto: Standard above"
+    min: 15
+    max: 40
+    step: 1
+    initial: 24
     unit_of_measurement: "°C"
     icon: mdi:thermometer-chevron-up
 
@@ -302,9 +320,9 @@ input_select:
     options:
       - "Off"
       - "Auto"
-      - "Cold Night"
-      - "Medium"
-      - "Mild"
+      - "Intensive"
+      - "Standard"
+      - "Eco"
     initial: "Off"
     icon: mdi:bed-clock
 
@@ -347,7 +365,7 @@ template:
         state: "{{ states('input_text.id_buzz_sleep_phase') }}"
         icon: >
           {% set phase = states('input_text.id_buzz_sleep_phase') %}
-          {% if phase == 'Heating' %}mdi:radiator
+          {% if phase == 'Active' %}mdi:hvac
           {% elif phase == 'Paused' %}mdi:timer-sand
           {% else %}mdi:bed-clock{% endif %}
         attributes:
@@ -359,13 +377,13 @@ template:
             {% set target = state_attr('input_datetime.id_buzz_sleep_next_action', 'timestamp') | default(0) %}
             {% set remaining = target - now().timestamp() %}
             {% if remaining > 0 %}{{ (remaining / 60) | int }}min{% else %}—{% endif %}
-          total_cycles: "{% set eff = states('input_text.id_buzz_sleep_effective_mode') %}{% if 'Cold Night' in eff %}{% set cm = (states('input_number.id_buzz_sc_cold_heat') | int(30)) + (states('input_number.id_buzz_sc_cold_pause') | int(30)) %}{% elif 'Medium' in eff %}{% set cm = (states('input_number.id_buzz_sc_medium_heat') | int(15)) + (states('input_number.id_buzz_sc_medium_pause') | int(45)) %}{% elif 'Mild' in eff %}{% set cm = (states('input_number.id_buzz_sc_mild_heat') | int(15)) + (states('input_number.id_buzz_sc_mild_pause') | int(75)) %}{% else %}{% set cm = 60 %}{% endif %}{% set wh = state_attr('input_datetime.id_buzz_morning_wakeup', 'hour') | int(7) %}{% set wm = state_attr('input_datetime.id_buzz_morning_wakeup', 'minute') | int(0) %}{% set wt = now().replace(hour=wh, minute=wm, second=0, microsecond=0) %}{% if wt < now() %}{% set wt = wt + timedelta(days=1) %}{% endif %}{% set ml = ((wt - now()).total_seconds() / 60) | int %}{% if ml > 0 %}{{ (ml / cm) | round(0) }}{% else %}0{% endif %}"
+          total_cycles: "{% set eff = states('input_text.id_buzz_sleep_effective_mode') %}{% if 'Intensive' in eff %}{% set cm = (states('input_number.id_buzz_sc_intensive_duration') | int(30)) + (states('input_number.id_buzz_sc_intensive_pause') | int(30)) %}{% elif 'Standard' in eff %}{% set cm = (states('input_number.id_buzz_sc_standard_duration') | int(15)) + (states('input_number.id_buzz_sc_standard_pause') | int(45)) %}{% elif 'Eco' in eff %}{% set cm = (states('input_number.id_buzz_sc_eco_duration') | int(15)) + (states('input_number.id_buzz_sc_eco_pause') | int(75)) %}{% else %}{% set cm = 60 %}{% endif %}{% set wh = state_attr('input_datetime.id_buzz_morning_wakeup', 'hour') | int(7) %}{% set wm = state_attr('input_datetime.id_buzz_morning_wakeup', 'minute') | int(0) %}{% set wt = now().replace(hour=wh, minute=wm, second=0, microsecond=0) %}{% if wt < now() %}{% set wt = wt + timedelta(days=1) %}{% endif %}{% set ml = ((wt - now()).total_seconds() / 60) | int %}{% if ml > 0 %}{{ (ml / cm) | round(0) }}{% else %}0{% endif %}"
           stops_at: "{{ '%02d:%02d' | format(state_attr('input_datetime.id_buzz_morning_wakeup', 'hour') | int(7), state_attr('input_datetime.id_buzz_morning_wakeup', 'minute') | int(0)) }}"
           schedule: >
             {% set eff = states('input_text.id_buzz_sleep_effective_mode') %}
-            {% if 'Cold Night' in eff %}{% set hm = states('input_number.id_buzz_sc_cold_heat') | int(30) %}{% set pm = states('input_number.id_buzz_sc_cold_pause') | int(30) %}
-            {% elif 'Medium' in eff %}{% set hm = states('input_number.id_buzz_sc_medium_heat') | int(15) %}{% set pm = states('input_number.id_buzz_sc_medium_pause') | int(45) %}
-            {% elif 'Mild' in eff %}{% set hm = states('input_number.id_buzz_sc_mild_heat') | int(15) %}{% set pm = states('input_number.id_buzz_sc_mild_pause') | int(75) %}
+            {% if 'Intensive' in eff %}{% set hm = states('input_number.id_buzz_sc_intensive_duration') | int(30) %}{% set pm = states('input_number.id_buzz_sc_intensive_pause') | int(30) %}
+            {% elif 'Standard' in eff %}{% set hm = states('input_number.id_buzz_sc_standard_duration') | int(15) %}{% set pm = states('input_number.id_buzz_sc_standard_pause') | int(45) %}
+            {% elif 'Eco' in eff %}{% set hm = states('input_number.id_buzz_sc_eco_duration') | int(15) %}{% set pm = states('input_number.id_buzz_sc_eco_pause') | int(75) %}
             {% else %}{% set hm = 15 %}{% set pm = 45 %}{% endif %}
             {% set start_ts = state_attr('input_datetime.id_buzz_sleep_started_at', 'timestamp') | default(0) %}
             {% set wh = state_attr('input_datetime.id_buzz_morning_wakeup', 'hour') | int(7) %}
@@ -385,18 +403,18 @@ template:
             {% set h_end = ns.t.strftime('%H:%M') %}
             {% set ns.t = ns.t + timedelta(minutes=pm) %}
             {% set p_end = ns.t.strftime('%H:%M') %}
-            {% if i == cur and phase == 'Heating' %}
-            {% set ns.lines = ns.lines + ['**' ~ i ~ ': Heat ' ~ h_start ~ '–' ~ h_end ~ ' ← now**'] %}
-            {% set ns.lines = ns.lines + [i ~ ': Sleep ' ~ h_end ~ '–' ~ p_end] %}
+            {% if i == cur and phase == 'Active' %}
+            {% set ns.lines = ns.lines + ['**' ~ i ~ ': Climate ' ~ h_start ~ '–' ~ h_end ~ ' ← now**'] %}
+            {% set ns.lines = ns.lines + [i ~ ': Pause ' ~ h_end ~ '–' ~ p_end] %}
             {% elif i == cur and phase == 'Paused' %}
-            {% set ns.lines = ns.lines + ['~~' ~ i ~ ': Heat ' ~ h_start ~ '–' ~ h_end ~ '~~'] %}
-            {% set ns.lines = ns.lines + ['**' ~ i ~ ': Sleep ' ~ h_end ~ '–' ~ p_end ~ ' ← now**'] %}
+            {% set ns.lines = ns.lines + ['~~' ~ i ~ ': Climate ' ~ h_start ~ '–' ~ h_end ~ '~~'] %}
+            {% set ns.lines = ns.lines + ['**' ~ i ~ ': Pause ' ~ h_end ~ '–' ~ p_end ~ ' ← now**'] %}
             {% elif i < cur %}
-            {% set ns.lines = ns.lines + ['~~' ~ i ~ ': Heat ' ~ h_start ~ '–' ~ h_end ~ '~~'] %}
-            {% set ns.lines = ns.lines + ['~~' ~ i ~ ': Sleep ' ~ h_end ~ '–' ~ p_end ~ '~~'] %}
+            {% set ns.lines = ns.lines + ['~~' ~ i ~ ': Climate ' ~ h_start ~ '–' ~ h_end ~ '~~'] %}
+            {% set ns.lines = ns.lines + ['~~' ~ i ~ ': Pause ' ~ h_end ~ '–' ~ p_end ~ '~~'] %}
             {% else %}
-            {% set ns.lines = ns.lines + [i ~ ': Heat ' ~ h_start ~ '–' ~ h_end] %}
-            {% set ns.lines = ns.lines + [i ~ ': Sleep ' ~ h_end ~ '–' ~ p_end] %}
+            {% set ns.lines = ns.lines + [i ~ ': Climate ' ~ h_start ~ '–' ~ h_end] %}
+            {% set ns.lines = ns.lines + [i ~ ': Pause ' ~ h_end ~ '–' ~ p_end] %}
             {% endif %}
             {% endfor %}
             {{ ns.lines | join('\n') }}

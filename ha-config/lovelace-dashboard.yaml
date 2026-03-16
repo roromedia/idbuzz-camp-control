@@ -98,44 +98,54 @@ views:
                   - entity: input_datetime.id_buzz_morning_wakeup
                     name: Auto-Off (morning)
               - type: entities
-                title: Auto Mode Thresholds
+                title: "Auto: Cold Thresholds"
                 show_header_toggle: false
                 entities:
-                  - entity: input_number.id_buzz_sc_auto_cold_below
-                    name: Cold Night when battery below
-                  - entity: input_number.id_buzz_sc_auto_medium_below
-                    name: Medium when battery below
+                  - entity: input_number.id_buzz_sc_auto_intensive_below
+                    name: Intensive when below
+                  - entity: input_number.id_buzz_sc_auto_standard_below
+                    name: Standard when below
                   - type: section
-                    label: (Above Medium threshold → Mild)
+                    label: (Above Standard → Eco)
               - type: entities
-                title: Cold Night
+                title: "Auto: Heat Thresholds"
                 show_header_toggle: false
                 entities:
-                  - entity: input_number.id_buzz_sc_cold_temp
-                    name: Temperature
-                  - entity: input_number.id_buzz_sc_cold_heat
-                    name: Heat duration
-                  - entity: input_number.id_buzz_sc_cold_pause
+                  - entity: input_number.id_buzz_sc_auto_intensive_above
+                    name: Intensive when above
+                  - entity: input_number.id_buzz_sc_auto_standard_above
+                    name: Standard when above
+                  - type: section
+                    label: (Below Standard → Eco)
+              - type: entities
+                title: Intensive
+                show_header_toggle: false
+                entities:
+                  - entity: input_number.id_buzz_sc_intensive_temp
+                    name: Target temperature
+                  - entity: input_number.id_buzz_sc_intensive_duration
+                    name: Climate duration
+                  - entity: input_number.id_buzz_sc_intensive_pause
                     name: Pause duration
               - type: entities
-                title: Medium
+                title: Standard
                 show_header_toggle: false
                 entities:
-                  - entity: input_number.id_buzz_sc_medium_temp
-                    name: Temperature
-                  - entity: input_number.id_buzz_sc_medium_heat
-                    name: Heat duration
-                  - entity: input_number.id_buzz_sc_medium_pause
+                  - entity: input_number.id_buzz_sc_standard_temp
+                    name: Target temperature
+                  - entity: input_number.id_buzz_sc_standard_duration
+                    name: Climate duration
+                  - entity: input_number.id_buzz_sc_standard_pause
                     name: Pause duration
               - type: entities
-                title: Mild
+                title: Eco
                 show_header_toggle: false
                 entities:
-                  - entity: input_number.id_buzz_sc_mild_temp
-                    name: Temperature
-                  - entity: input_number.id_buzz_sc_mild_heat
-                    name: Heat duration
-                  - entity: input_number.id_buzz_sc_mild_pause
+                  - entity: input_number.id_buzz_sc_eco_temp
+                    name: Target temperature
+                  - entity: input_number.id_buzz_sc_eco_duration
+                    name: Climate duration
+                  - entity: input_number.id_buzz_sc_eco_pause
                     name: Pause duration
       - type: grid
         cards:

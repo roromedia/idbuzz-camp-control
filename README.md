@@ -15,7 +15,7 @@ The VW ID.Buzz is one of the best electric vans for camping — but its software
 
 ### Key features at a glance
 
-- **Smart Sleep Comfort** — 3 presets + Auto mode that reads battery temperature and adapts
+- **Smart Sleep Comfort** — 3 intensity presets + Auto mode, works for both heating (winter) and cooling (summer)
 - **Camping Mode** — one toggle for stealth settings, reduced charge current, 230V keep-alive
 - **Full Dashboard** — real-time status on phone, tablet, CarPlay, Android Auto, and widgets
 - **AI Control** — natural language control via Claude Desktop or Claude Code (MCP protocol)
@@ -26,15 +26,16 @@ The VW ID.Buzz is one of the best electric vans for camping — but its software
 
 ## Features
 
-### Sleep Comfort (Night Heating)
-Automated heating cycles to keep the cabin warm while sleeping in the van.
+### Sleep Comfort (Night Climate)
+Automated climate cycles to keep the cabin comfortable while sleeping — **heating in winter, cooling in summer**.
 
-- **Auto mode** — reads battery temperature and picks the right preset each cycle
-- **Cold Night** — aggressive heating for freezing conditions (default: 25°C, 30min heat / 30min pause)
-- **Medium** — balanced comfort (default: 22°C, 15min heat / 45min pause)
-- **Mild** — light maintenance for cool nights (default: 21°C, 15min heat / 75min pause)
-- All temperatures and timings are adjustable via the dashboard
-- Auto mode thresholds are configurable (default: ≤8°C → Cold Night, ≤12°C → Medium, >12°C → Mild)
+- **Auto mode** — reads battery temperature and picks intensity based on how far conditions are from comfort zone (works for both cold and hot nights)
+- **Intensive** — maximum climate time for extreme conditions (default: 30min on / 30min off)
+- **Standard** — balanced comfort and battery use (default: 15min on / 45min off)
+- **Eco** — minimum runtime for mild conditions (default: 15min on / 75min off)
+- Target temperature per tier is adjustable — set 25°C in winter, 20°C in summer
+- All temperatures, durations, and Auto thresholds configurable via dashboard
+- Auto mode has separate cold and heat thresholds (default: ≤8°C or ≥28°C → Intensive, ≤12°C or ≥24°C → Standard, otherwise → Eco)
 - Full schedule display showing all planned cycles with countdown
 - Morning auto-off at configurable wake-up time
 - Push notifications on start and on emergency stop

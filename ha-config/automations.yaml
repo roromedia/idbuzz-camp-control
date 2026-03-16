@@ -448,11 +448,12 @@
 - id: id_buzz_sleep_comfort_run
   alias: "ID Buzz: Sleep Comfort"
   description: >
-    Periodically heats cabin using one of three presets:
-    Cold Night (25°C, 30min on / 30min off),
-    Medium (22°C, 15min on / 45min off),
-    Mild (21°C, 15min on / 75min off).
-    Auto mode selects preset based on battery temp.
+    Periodically runs climate (heating or cooling) using three presets:
+    Intensive (30min on / 30min off),
+    Standard (15min on / 45min off),
+    Eco (15min on / 75min off).
+    Auto mode selects preset based on battery temperature distance
+    from comfort zone (works for both cold and hot conditions).
   trace:
     stored_traces: 20
   mode: restart
@@ -492,26 +493,28 @@
             value_template: >
               {{ states('input_select.sleep_comfort_mode') != 'Off' }}
         sequence:
-          # Resolve effective mode each cycle (Auto reads battery temp)
+          # Resolve effective mode each cycle (Auto reads battery temp for heating AND cooling)
           - variables:
               selected: "{{ states('input_select.sleep_comfort_mode') }}"
-              batt_temp: "{{ states('sensor.id_buzz_pro_battery_temperature_primary') | float(10) }}"
-              auto_cold: "{{ states('input_number.id_buzz_sc_auto_cold_below') | float(8) }}"
-              auto_medium: "{{ states('input_number.id_buzz_sc_auto_medium_below') | float(12) }}"
-              effective: "{% if selected == 'Auto' %}{% if batt_temp <= auto_cold %}Cold Night{% elif batt_temp <= auto_medium %}Medium{% else %}Mild{% endif %}{% else %}{{ selected }}{% endif %}"
-              heat_temp: "{% if effective == 'Cold Night' %}{{ states('input_number.id_buzz_sc_cold_temp') | int }}{% elif effective == 'Medium' %}{{ states('input_number.id_buzz_sc_medium_temp') | int }}{% elif effective == 'Mild' %}{{ states('input_number.id_buzz_sc_mild_temp') | int }}{% else %}22{% endif %}"
-              heat_minutes: "{% if effective == 'Cold Night' %}{{ states('input_number.id_buzz_sc_cold_heat') | int }}{% elif effective == 'Medium' %}{{ states('input_number.id_buzz_sc_medium_heat') | int }}{% elif effective == 'Mild' %}{{ states('input_number.id_buzz_sc_mild_heat') | int }}{% else %}15{% endif %}"
-              pause_minutes: "{% if effective == 'Cold Night' %}{{ states('input_number.id_buzz_sc_cold_pause') | int }}{% elif effective == 'Medium' %}{{ states('input_number.id_buzz_sc_medium_pause') | int }}{% elif effective == 'Mild' %}{{ states('input_number.id_buzz_sc_mild_pause') | int }}{% else %}45{% endif %}"
+              batt_temp: "{{ states('sensor.id_buzz_pro_battery_temperature_primary') | float(15) }}"
+              auto_intensive_below: "{{ states('input_number.id_buzz_sc_auto_intensive_below') | float(8) }}"
+              auto_standard_below: "{{ states('input_number.id_buzz_sc_auto_standard_below') | float(12) }}"
+              auto_intensive_above: "{{ states('input_number.id_buzz_sc_auto_intensive_above') | float(28) }}"
+              auto_standard_above: "{{ states('input_number.id_buzz_sc_auto_standard_above') | float(24) }}"
+              effective: "{% if selected == 'Auto' %}{% if batt_temp <= auto_intensive_below or batt_temp >= auto_intensive_above %}Intensive{% elif batt_temp <= auto_standard_below or batt_temp >= auto_standard_above %}Standard{% else %}Eco{% endif %}{% else %}{{ selected }}{% endif %}"
+              climate_temp: "{% if effective == 'Intensive' %}{{ states('input_number.id_buzz_sc_intensive_temp') | int }}{% elif effective == 'Standard' %}{{ states('input_number.id_buzz_sc_standard_temp') | int }}{% elif effective == 'Eco' %}{{ states('input_number.id_buzz_sc_eco_temp') | int }}{% else %}22{% endif %}"
+              climate_minutes: "{% if effective == 'Intensive' %}{{ states('input_number.id_buzz_sc_intensive_duration') | int }}{% elif effective == 'Standard' %}{{ states('input_number.id_buzz_sc_standard_duration') | int }}{% elif effective == 'Eco' %}{{ states('input_number.id_buzz_sc_eco_duration') | int }}{% else %}15{% endif %}"
+              pause_minutes: "{% if effective == 'Intensive' %}{{ states('input_number.id_buzz_sc_intensive_pause') | int }}{% elif effective == 'Standard' %}{{ states('input_number.id_buzz_sc_standard_pause') | int }}{% elif effective == 'Eco' %}{{ states('input_number.id_buzz_sc_eco_pause') | int }}{% else %}45{% endif %}"
               cycle_num: "{{ (states('input_text.id_buzz_sleep_cycle_count') | int) + 1 }}"
-          # Update dashboard: HEATING phase
+          # Update dashboard: ACTIVE phase (heating or cooling)
           - service: input_text.set_value
             entity_id: input_text.id_buzz_sleep_phase
             data:
-              value: "Heating"
+              value: "Active"
           - service: input_text.set_value
             entity_id: input_text.id_buzz_sleep_effective_mode
             data:
-              value: "{{ effective }} ({{ heat_temp }}°C)"
+              value: "{{ effective }} ({{ climate_temp }}°C)"
           - service: input_text.set_value
             entity_id: input_text.id_buzz_sleep_cycle_count
             data:
@@ -519,14 +522,14 @@
           - service: input_datetime.set_datetime
             entity_id: input_datetime.id_buzz_sleep_next_action
             data:
-              datetime: "{{ (now() + timedelta(minutes=heat_minutes|int)).strftime('%Y-%m-%d %H:%M:%S') }}"
-          # Start climate at resolved temperature
+              datetime: "{{ (now() + timedelta(minutes=climate_minutes|int)).strftime('%Y-%m-%d %H:%M:%S') }}"
+          # Start climate at resolved temperature (heats or cools automatically)
           - service: script.id_buzz_start_climate_at
             data:
-              target_temp: "{{ heat_temp }}"
-          # Heat for the resolved duration
+              target_temp: "{{ climate_temp }}"
+          # Run climate for the resolved duration
           - delay:
-              minutes: "{{ heat_minutes | int }}"
+              minutes: "{{ climate_minutes | int }}"
           # Stop climate
           - service: script.id_buzz_stop_climate
           # Update dashboard: PAUSED phase

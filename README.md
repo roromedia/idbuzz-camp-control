@@ -63,6 +63,17 @@ Pre-built Lovelace cards for:
 - Vehicle status, battery, charging
 - Manual climate controls
 
+<p align="center">
+<img src="docs/screenshots/Screenshot1.png" width="220" alt="Dashboard header with camping features">
+<img src="docs/screenshots/Screenshot2.png" width="220" alt="Sleep Comfort mode and schedule settings">
+<img src="docs/screenshots/Screenshot5.png" width="220" alt="Eco settings and charging status">
+</p>
+<p align="center">
+<img src="docs/screenshots/Screenshot3.png" width="220" alt="Auto mode cold and heat thresholds">
+<img src="docs/screenshots/Screenshot4.png" width="220" alt="Intensive, Standard, Eco tier settings">
+<img src="docs/screenshots/Screenshot6.png" width="220" alt="Vehicle status and lights">
+</p>
+
 ### CarPlay / Android Auto / Widgets
 Through the Home Assistant Companion app:
 - **Apple CarPlay** and **Android Auto** support — control your camp setup from the car's infotainment screen

@@ -42,6 +42,13 @@ Pre-built Lovelace cards for:
 - Vehicle status, battery, charging
 - Manual climate controls
 
+### CarPlay / Android Auto / Widgets
+Through the Home Assistant Companion app:
+- **Apple CarPlay** and **Android Auto** support — control your camp setup from the car's infotainment screen
+- **iPhone widgets** and **Android widgets** — quick access to sleep comfort mode, battery SoC, and camping toggles right from your home screen
+
+> Currently only tested with CarPlay and iPhone widgets.
+
 ## Tested On
 
 | | Details |

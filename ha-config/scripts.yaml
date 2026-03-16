@@ -1,6 +1,6 @@
 # ============================================================
 # VW ID Buzz Control Scripts
-# VIN: WV2ZZZEB5PH002092
+# VIN: YOUR_VIN_HERE
 # Write commands go to {topic}_writetopic
 # ============================================================
 
@@ -10,21 +10,21 @@ id_buzz_start_climate:
   sequence:
     - service: mqtt.publish
       data:
-        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/commands/wake-sleep_writetopic"
+        topic: "carconnectivity/0/garage/YOUR_VIN_HERE/commands/wake-sleep_writetopic"
         payload: "wake"
         retain: false
     - delay:
         seconds: 30
     - service: mqtt.publish
       data:
-        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/climatization/settings/target_temperature_writetopic"
+        topic: "carconnectivity/0/garage/YOUR_VIN_HERE/climatization/settings/target_temperature_writetopic"
         payload: "{{ states('input_number.id_buzz_target_temp') }}"
         retain: false
     - delay:
         seconds: 5
     - service: mqtt.publish
       data:
-        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/climatization/commands/start-stop_writetopic"
+        topic: "carconnectivity/0/garage/YOUR_VIN_HERE/climatization/commands/start-stop_writetopic"
         payload: "start"
         retain: false
   mode: single
@@ -35,21 +35,21 @@ id_buzz_start_climate_23:
   sequence:
     - service: mqtt.publish
       data:
-        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/commands/wake-sleep_writetopic"
+        topic: "carconnectivity/0/garage/YOUR_VIN_HERE/commands/wake-sleep_writetopic"
         payload: "wake"
         retain: false
     - delay:
         seconds: 30
     - service: mqtt.publish
       data:
-        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/climatization/settings/target_temperature_writetopic"
+        topic: "carconnectivity/0/garage/YOUR_VIN_HERE/climatization/settings/target_temperature_writetopic"
         payload: "23"
         retain: false
     - delay:
         seconds: 5
     - service: mqtt.publish
       data:
-        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/climatization/commands/start-stop_writetopic"
+        topic: "carconnectivity/0/garage/YOUR_VIN_HERE/climatization/commands/start-stop_writetopic"
         payload: "start"
         retain: false
   mode: single
@@ -60,7 +60,7 @@ id_buzz_stop_climate:
   sequence:
     - service: mqtt.publish
       data:
-        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/climatization/commands/start-stop_writetopic"
+        topic: "carconnectivity/0/garage/YOUR_VIN_HERE/climatization/commands/start-stop_writetopic"
         payload: "stop"
         retain: false
   mode: single
@@ -70,7 +70,7 @@ id_buzz_lock:
   sequence:
     - service: mqtt.publish
       data:
-        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/commands/lock-unlock_writetopic"
+        topic: "carconnectivity/0/garage/YOUR_VIN_HERE/commands/lock-unlock_writetopic"
         payload: "lock"
         retain: false
   mode: single
@@ -80,7 +80,7 @@ id_buzz_unlock:
   sequence:
     - service: mqtt.publish
       data:
-        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/commands/lock-unlock_writetopic"
+        topic: "carconnectivity/0/garage/YOUR_VIN_HERE/commands/lock-unlock_writetopic"
         payload: "unlock"
         retain: false
   mode: single
@@ -90,7 +90,7 @@ id_buzz_flash:
   sequence:
     - service: mqtt.publish
       data:
-        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/commands/honk-flash_writetopic"
+        topic: "carconnectivity/0/garage/YOUR_VIN_HERE/commands/honk-flash_writetopic"
         payload: "flash"
         retain: false
   mode: single
@@ -100,7 +100,7 @@ id_buzz_start_charging:
   sequence:
     - service: mqtt.publish
       data:
-        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/charging/commands/start-stop_writetopic"
+        topic: "carconnectivity/0/garage/YOUR_VIN_HERE/charging/commands/start-stop_writetopic"
         payload: "start"
         retain: false
   mode: single
@@ -127,21 +127,21 @@ id_buzz_start_climate_at:
   sequence:
     - service: mqtt.publish
       data:
-        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/commands/wake-sleep_writetopic"
+        topic: "carconnectivity/0/garage/YOUR_VIN_HERE/commands/wake-sleep_writetopic"
         payload: "wake"
         retain: false
     - delay:
         seconds: 30
     - service: mqtt.publish
       data:
-        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/climatization/settings/target_temperature_writetopic"
+        topic: "carconnectivity/0/garage/YOUR_VIN_HERE/climatization/settings/target_temperature_writetopic"
         payload: "{{ target_temp }}"
         retain: false
     - delay:
         seconds: 5
     - service: mqtt.publish
       data:
-        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/climatization/commands/start-stop_writetopic"
+        topic: "carconnectivity/0/garage/YOUR_VIN_HERE/climatization/commands/start-stop_writetopic"
         payload: "start"
         retain: false
   mode: single
@@ -152,7 +152,7 @@ id_buzz_disable_climatization_at_unlock:
   sequence:
     - service: mqtt.publish
       data:
-        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/climatization/settings/climatization_at_unlock_writetopic"
+        topic: "carconnectivity/0/garage/YOUR_VIN_HERE/climatization/settings/climatization_at_unlock_writetopic"
         payload: "False"
         retain: false
   mode: single
@@ -163,7 +163,7 @@ id_buzz_enable_climatization_at_unlock:
   sequence:
     - service: mqtt.publish
       data:
-        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/climatization/settings/climatization_at_unlock_writetopic"
+        topic: "carconnectivity/0/garage/YOUR_VIN_HERE/climatization/settings/climatization_at_unlock_writetopic"
         payload: "True"
         retain: false
   mode: single
@@ -178,7 +178,7 @@ id_buzz_set_charge_limit:
   sequence:
     - service: mqtt.publish
       data:
-        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/charging/settings/target_level_writetopic"
+        topic: "carconnectivity/0/garage/YOUR_VIN_HERE/charging/settings/target_level_writetopic"
         payload: "{{ level }}"
         retain: false
   mode: single
@@ -189,7 +189,7 @@ id_buzz_reduce_charge_current:
   sequence:
     - service: mqtt.publish
       data:
-        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/charging/settings/maximum_current_writetopic"
+        topic: "carconnectivity/0/garage/YOUR_VIN_HERE/charging/settings/maximum_current_writetopic"
         payload: "8"
         retain: false
   mode: single
@@ -257,7 +257,7 @@ id_buzz_restore_charge_current:
   sequence:
     - service: mqtt.publish
       data:
-        topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/charging/settings/maximum_current_writetopic"
+        topic: "carconnectivity/0/garage/YOUR_VIN_HERE/charging/settings/maximum_current_writetopic"
         payload: "16"
         retain: false
   mode: single

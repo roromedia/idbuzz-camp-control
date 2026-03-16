@@ -1,13 +1,13 @@
 #!/bin/bash
 # ============================================================
-# Deploy ID Buzz Control to a VPS
+# Deploy ID Buzz Camp Control to a VPS
 #
 # Prerequisites:
-#   - A VPS with Debian 12 and SSH access
-#   - A domain name pointed at the VPS IP (optional but recommended)
+#   - A VPS with Debian 12+ and SSH access (e.g., Hetzner CX22)
+#   - A domain name pointed at the VPS IP (optional)
 #
 # Usage:
-#   ./deploy.sh user@your-server-ip
+#   ./deploy.sh user@your-server-ip [domain]
 # ============================================================
 
 set -e
@@ -17,18 +17,17 @@ if [ -z "$1" ]; then
     echo ""
     echo "Examples:"
     echo "  ./deploy.sh root@49.12.34.56"
-    echo "  ./deploy.sh root@49.12.34.56 ha.mydomain.com"
+    echo "  ./deploy.sh root@49.12.34.56 buzz.mydomain.com"
     exit 1
 fi
 
 SERVER="$1"
 DOMAIN="${2:-}"
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-LOCAL_TEST="$SCRIPT_DIR/../local-test"
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REMOTE_DIR="/opt/id-buzz-control"
 
 echo "========================================"
-echo " Deploying ID Buzz Control"
+echo " Deploying ID Buzz Camp Control"
 echo " Server: $SERVER"
 echo "========================================"
 echo ""
@@ -38,7 +37,7 @@ echo "Step 1: Installing Docker on server..."
 ssh "$SERVER" << 'INSTALL_DOCKER'
 if ! command -v docker &> /dev/null; then
     apt-get update
-    apt-get install -y ca-certificates curl gnupg
+    apt-get install -y ca-certificates curl gnupg git
     install -m 0755 -d /etc/apt/keyrings
     curl -fsSL https://download.docker.com/linux/debian/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
     chmod a+r /etc/apt/keyrings/docker.gpg
@@ -51,58 +50,67 @@ else
 fi
 INSTALL_DOCKER
 
-# --- Step 2: Create remote directory ---
+# --- Step 2: Clone or update repo ---
 echo ""
-echo "Step 2: Creating directory structure..."
-ssh "$SERVER" "mkdir -p $REMOTE_DIR/{ha-config,mosquitto/{config,data,log},cc-config}"
+echo "Step 2: Setting up repository..."
+ssh "$SERVER" << REPO
+if [ -d "$REMOTE_DIR/.git" ]; then
+    cd $REMOTE_DIR && git pull
+    echo "Repository updated."
+else
+    git clone https://github.com/YOUR_USERNAME/idbuzz-camp-control.git $REMOTE_DIR
+    echo "Repository cloned."
+fi
+REPO
 
-# --- Step 3: Copy configs ---
+# --- Step 3: Create directories and credentials ---
 echo ""
-echo "Step 3: Copying configuration files..."
+echo "Step 3: Creating data directories..."
+ssh "$SERVER" "mkdir -p $REMOTE_DIR/mosquitto/{data,log}"
 
-# Copy docker-compose and Caddy
-scp "$SCRIPT_DIR/docker-compose.yml" "$SERVER:$REMOTE_DIR/"
-scp "$SCRIPT_DIR/Caddyfile" "$SERVER:$REMOTE_DIR/"
-scp "$SCRIPT_DIR/mosquitto/config/mosquitto.conf" "$SERVER:$REMOTE_DIR/mosquitto/config/"
+echo ""
+echo "Step 3b: Checking CarConnectivity config..."
+ssh "$SERVER" << 'CHECK_CONFIG'
+REMOTE_DIR="/opt/id-buzz-control"
+if [ ! -f "$REMOTE_DIR/cc-config/carconnectivity.json" ]; then
+    cp "$REMOTE_DIR/cc-config/carconnectivity.json.example" "$REMOTE_DIR/cc-config/carconnectivity.json"
+    echo ""
+    echo "!! IMPORTANT: Edit $REMOTE_DIR/cc-config/carconnectivity.json"
+    echo "   with your VW credentials before starting!"
+    echo ""
+fi
+CHECK_CONFIG
 
-# Copy HA configs from local-test (these have your VIN baked in)
-scp "$LOCAL_TEST/ha-config/configuration.yaml" "$SERVER:$REMOTE_DIR/ha-config/"
-scp "$LOCAL_TEST/ha-config/automations.yaml" "$SERVER:$REMOTE_DIR/ha-config/"
-scp "$LOCAL_TEST/ha-config/scripts.yaml" "$SERVER:$REMOTE_DIR/ha-config/"
-scp "$LOCAL_TEST/ha-config/lovelace-dashboard.yaml" "$SERVER:$REMOTE_DIR/ha-config/"
+# --- Step 4: Use the right docker-compose ---
+echo ""
+echo "Step 4: Setting up docker-compose..."
+ssh "$SERVER" "cp $REMOTE_DIR/deploy/docker-compose.yml $REMOTE_DIR/docker-compose.yml"
 
-# Copy CarConnectivity config (has your credentials)
-scp "$LOCAL_TEST/cc-config/carconnectivity.json" "$SERVER:$REMOTE_DIR/cc-config/"
-
-# --- Step 4: Configure domain if provided ---
+# --- Step 5: Configure domain if provided ---
 if [ -n "$DOMAIN" ]; then
     echo ""
-    echo "Step 4: Configuring domain: $DOMAIN"
+    echo "Step 5: Configuring domain: $DOMAIN"
     ssh "$SERVER" "cat > $REMOTE_DIR/Caddyfile << EOF
 $DOMAIN {
     reverse_proxy homeassistant:8123
 }
 EOF"
     echo "  Caddy will auto-provision Let's Encrypt HTTPS for $DOMAIN"
-else
-    echo ""
-    echo "Step 4: No domain provided, using self-signed cert on IP"
 fi
 
-# --- Step 5: Open firewall ---
+# --- Step 6: Open firewall ---
 echo ""
-echo "Step 5: Configuring firewall..."
+echo "Step 6: Configuring firewall..."
 ssh "$SERVER" << 'FIREWALL'
 if command -v ufw &> /dev/null; then
-    ufw allow 80/tcp
-    ufw allow 443/tcp
-    echo "UFW rules added."
+    ufw allow 8123/tcp
+    echo "UFW rule added for port 8123."
 fi
 FIREWALL
 
-# --- Step 6: Start services ---
+# --- Step 7: Start services ---
 echo ""
-echo "Step 6: Starting services..."
+echo "Step 7: Starting services..."
 ssh "$SERVER" "cd $REMOTE_DIR && docker compose up -d"
 
 # --- Done ---
@@ -115,19 +123,16 @@ echo ""
 if [ -n "$DOMAIN" ]; then
     echo "  URL: https://$DOMAIN"
 else
-    echo "  URL: https://$SERVER_IP"
+    echo "  URL: http://$SERVER_IP:8123"
 fi
 echo ""
-echo "  1. Open the URL in your browser"
-echo "  2. Create your Home Assistant account"
-echo "  3. Add MQTT integration (broker: mosquitto, port: 1883)"
-echo "  4. Install HA Companion on iPhone:"
-echo "     App Store → 'Home Assistant'"
-if [ -n "$DOMAIN" ]; then
-    echo "     Connect to: https://$DOMAIN"
-else
-    echo "     Connect to: https://$SERVER_IP"
-fi
+echo "  Next steps:"
+echo "  1. Edit cc-config/carconnectivity.json with your VW credentials"
+echo "  2. Replace YOUR_VIN_HERE in ha-config/*.yaml with your VIN"
+echo "  3. Open the URL and create your HA admin account"
+echo "  4. Add MQTT integration (broker: mosquitto, port: 1883)"
+echo "  5. Wait ~2 min for CarConnectivity to discover your vehicle"
+echo "  6. Install HA Companion App on your phone"
 echo ""
 echo "  Monitor: ssh $SERVER 'cd $REMOTE_DIR && docker compose logs -f'"
 echo ""

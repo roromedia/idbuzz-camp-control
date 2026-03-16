@@ -221,7 +221,7 @@
   mode: single
   trigger:
     - platform: mqtt
-      topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/drives/primary/battery/temperature"
+      topic: "carconnectivity/0/garage/YOUR_VIN_HERE/drives/primary/battery/temperature"
   condition:
     # Must be enabled
     - condition: state
@@ -343,7 +343,7 @@
         sequence:
           - service: mqtt.publish
             data:
-              topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/commands/wake-sleep_writetopic"
+              topic: "carconnectivity/0/garage/YOUR_VIN_HERE/commands/wake-sleep_writetopic"
               payload: "wake"
               retain: false
           - delay:
@@ -358,7 +358,7 @@
   mode: single
   trigger:
     - platform: mqtt
-      topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/drives/primary/level"
+      topic: "carconnectivity/0/garage/YOUR_VIN_HERE/drives/primary/level"
   condition:
     - condition: state
       entity_id: input_boolean.id_buzz_keep_alive
@@ -654,7 +654,7 @@
   mode: queued
   trigger:
     - platform: mqtt
-      topic: "carconnectivity/0/garage/WV2ZZZEB5PH002092/drives/primary/level"
+      topic: "carconnectivity/0/garage/YOUR_VIN_HERE/drives/primary/level"
   condition:
     - condition: state
       entity_id: input_boolean.id_buzz_camping_mode

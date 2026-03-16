@@ -2,9 +2,11 @@
 .env
 cc-config/carconnectivity.json
 
-# Docker volumes
+# Docker runtime volumes
 mosquitto/data/
 mosquitto/log/
+caddy_data/
+caddy_config/
 
 # HA runtime
 ha-config/.HA_VERSION

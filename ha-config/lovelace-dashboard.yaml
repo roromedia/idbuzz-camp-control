@@ -15,19 +15,19 @@ views:
         show_header_toggle: false
         entities:
           # These entities are auto-created by CarConnectivity MQTT
-          # Replace WV2ZZZEB5PH002092 with your actual VIN
-          - entity: sensor.carconnectivity_WV2ZZZEB5PH002092_model
+          # Replace YOUR_VIN_HERE with your actual VIN
+          - entity: sensor.carconnectivity_YOUR_VIN_HERE_model
             name: Model
-          - entity: sensor.carconnectivity_WV2ZZZEB5PH002092_odometer
+          - entity: sensor.carconnectivity_YOUR_VIN_HERE_odometer
             name: Odometer
-          - entity: sensor.carconnectivity_WV2ZZZEB5PH002092_state
+          - entity: sensor.carconnectivity_YOUR_VIN_HERE_state
             name: Vehicle State
-          - entity: sensor.carconnectivity_WV2ZZZEB5PH002092_connection_state
+          - entity: sensor.carconnectivity_YOUR_VIN_HERE_connection_state
             name: Connection
 
       # --- Battery & Charging ---
       - type: gauge
-        entity: sensor.carconnectivity_WV2ZZZEB5PH002092_drives_primary_level
+        entity: sensor.carconnectivity_YOUR_VIN_HERE_drives_primary_level
         name: Battery Level
         min: 0
         max: 100
@@ -39,9 +39,9 @@ views:
       - type: entities
         title: "🔋 Charging"
         entities:
-          - entity: sensor.carconnectivity_WV2ZZZEB5PH002092_charging_state
+          - entity: sensor.carconnectivity_YOUR_VIN_HERE_charging_state
             name: Charging State
-          - entity: sensor.carconnectivity_WV2ZZZEB5PH002092_drives_primary_range
+          - entity: sensor.carconnectivity_YOUR_VIN_HERE_drives_primary_range
             name: Range
 
       # --- Temperature Sensor ---

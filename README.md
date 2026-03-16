@@ -209,9 +209,53 @@ Pre-built card YAML files in `ha-config/cards/`:
 
 To use: **Edit Dashboard → Add Card → Manual → paste YAML content**
 
+## AI Assistant Control (MCP Server)
+
+This setup supports **Model Context Protocol (MCP)** via [mcp-server-home-assistant](https://github.com/allenporter/mcp-server-home-assistant), allowing you to control your ID.Buzz through AI assistants like **Claude Desktop** or **Claude Code** using natural language.
+
+### Setup
+
+Add to your Claude Desktop config (`claude_desktop_config.json`):
+```json
+{
+  "mcpServers": {
+    "home-assistant": {
+      "command": "uvx",
+      "args": [
+        "mcp-server-home-assistant",
+        "--url", "ws://YOUR_HA_HOST:8123/api/websocket",
+        "--token", "YOUR_LONG_LIVED_ACCESS_TOKEN"
+      ]
+    }
+  }
+}
+```
+
+### Example prompts
+
+> "Enable sleep comfort in Auto mode"
+
+> "Set sleep comfort to Cold Night — it's freezing tonight"
+
+> "What's the battery temperature and SoC right now?"
+
+> "Stop all heating"
+
+> "Turn on camping mode"
+
+> "Set the morning wake-up time to 6:30"
+
+> "What mode is sleep comfort running in and how many cycles are left?"
+
+The AI assistant can read all entity states, trigger scripts, change input helpers, and control the full camping setup — just by asking.
+
 ## Fuse Documentation
 
-Detailed fuse box layouts for the ID.Buzz (2022+) in `docs/fuses/fuse-layout.md`, including:
+Detailed fuse box layouts for the ID.Buzz (2022+):
+
+- [English](docs/fuses/fuse-layout-en.md) | [Deutsch](docs/fuses/fuse-layout-de.md)
+
+Includes:
 - Main fuse box (SC1–SC67)
 - Rear fuse boxes (SD, SE)
 - Main fuses (SA)

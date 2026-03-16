@@ -1,195 +1,287 @@
 # ============================================================
-# VW ID Buzz Dashboard for Home Assistant
+# VW ID Buzz Camp Control Dashboard
 # Go to: HA → Settings → Dashboards → Add Dashboard → paste this
+#
+# NOTE: Replace entity names containing your VIN if different.
+#       Entity names like "sensor.id_buzz_pro_*" are created by
+#       CarConnectivity and may vary based on your vehicle model.
 # ============================================================
 
-title: ID Buzz Control
 views:
-  - title: Dashboard
-    path: dashboard
-    icon: mdi:car-electric
-    cards:
-      # --- Status Overview ---
-      - type: entities
-        title: "🚐 ID Buzz Status"
-        show_header_toggle: false
-        entities:
-          # These entities are auto-created by CarConnectivity MQTT
-          # Replace YOUR_VIN_HERE with your actual VIN
-          - entity: sensor.carconnectivity_YOUR_VIN_HERE_model
-            name: Model
-          - entity: sensor.carconnectivity_YOUR_VIN_HERE_odometer
-            name: Odometer
-          - entity: sensor.carconnectivity_YOUR_VIN_HERE_state
-            name: Vehicle State
-          - entity: sensor.carconnectivity_YOUR_VIN_HERE_connection_state
-            name: Connection
+  - type: sections
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Camping Features
+            heading_style: title
+            icon: mdi:tent
+            badges:
+              - type: entity
+                show_state: true
+                show_icon: true
+                entity: input_boolean.id_buzz_camping_mode
+                color: indigo
+                tap_action:
+                  action: toggle
+          - type: button
+            name: STOP ALL HEATING
+            icon: mdi:stop-circle
+            icon_height: 50px
+            tap_action:
+              action: call-service
+              service: script.id_buzz_emergency_stop
+              confirmation:
+                text: Stop ALL heating cycles and climate?
+            grid_options:
+              columns: full
+          - type: tile
+            entity: sensor.id_buzz_pro_battery_temperature_primary
+            name: Battery Temperature
+            vertical: false
+            features_position: bottom
+          - type: tile
+            entity: input_select.sleep_comfort_mode
+          - type: tile
+            entity: climate.id_buzz_pro_start_stop_climatization
+            name: Climate Control
+            show_entity_picture: true
+            hide_state: false
+            state_content:
+              - temperature
+              - state
+            vertical: true
+            features_position: bottom
+          - type: tile
+            entity: input_boolean.id_buzz_camping_mode
+          - type: tile
+            entity: input_boolean.id_buzz_keep_alive
+      - type: grid
+        cards:
+          - type: heading
+            heading: Sleep Comfort Mode
+            heading_style: title
+            icon: mdi:bed-clock
+            badges:
+              - type: entity
+                show_state: true
+                show_icon: true
+                entity: input_select.sleep_comfort_mode
+                tap_action:
+                  action: more-info
+          - type: markdown
+            content: >
+              **{{ states('sensor.sleep_comfort_status') }}** {% if
+              states('sensor.sleep_comfort_status') != 'Off' %}
 
-      # --- Battery & Charging ---
-      - type: gauge
-        entity: sensor.carconnectivity_YOUR_VIN_HERE_drives_primary_level
-        name: Battery Level
-        min: 0
-        max: 100
-        severity:
-          green: 50
-          yellow: 20
-          red: 10
+              Mode: {{ state_attr('sensor.sleep_comfort_status', 'mode') }} → {{
+              state_attr('sensor.sleep_comfort_status', 'effective_mode') }}
 
-      - type: entities
-        title: "🔋 Charging"
-        entities:
-          - entity: sensor.carconnectivity_YOUR_VIN_HERE_charging_state
+              Next: {{ state_attr('sensor.sleep_comfort_status', 'countdown') }}
+              | Cycle: {{ state_attr('sensor.sleep_comfort_status',
+              'cycle_count') }} / {{ state_attr('sensor.sleep_comfort_status',
+              'total_cycles') }} | Stops at: {{
+              state_attr('sensor.sleep_comfort_status', 'stops_at') }}
+
+              ---
+
+              {{ state_attr('sensor.sleep_comfort_status', 'schedule') }} {%
+              endif %}
+          - type: vertical-stack
+            cards:
+              - type: entities
+                title: Schedule
+                show_header_toggle: false
+                entities:
+                  - entity: input_datetime.id_buzz_quiet_hours_start
+                    name: Sleep Comfort earliest start
+                  - entity: input_datetime.id_buzz_morning_wakeup
+                    name: Auto-Off (morning)
+              - type: entities
+                title: Auto Mode Thresholds
+                show_header_toggle: false
+                entities:
+                  - entity: input_number.id_buzz_sc_auto_cold_below
+                    name: Cold Night when battery below
+                  - entity: input_number.id_buzz_sc_auto_medium_below
+                    name: Medium when battery below
+                  - type: section
+                    label: (Above Medium threshold → Mild)
+              - type: entities
+                title: Cold Night
+                show_header_toggle: false
+                entities:
+                  - entity: input_number.id_buzz_sc_cold_temp
+                    name: Temperature
+                  - entity: input_number.id_buzz_sc_cold_heat
+                    name: Heat duration
+                  - entity: input_number.id_buzz_sc_cold_pause
+                    name: Pause duration
+              - type: entities
+                title: Medium
+                show_header_toggle: false
+                entities:
+                  - entity: input_number.id_buzz_sc_medium_temp
+                    name: Temperature
+                  - entity: input_number.id_buzz_sc_medium_heat
+                    name: Heat duration
+                  - entity: input_number.id_buzz_sc_medium_pause
+                    name: Pause duration
+              - type: entities
+                title: Mild
+                show_header_toggle: false
+                entities:
+                  - entity: input_number.id_buzz_sc_mild_temp
+                    name: Temperature
+                  - entity: input_number.id_buzz_sc_mild_heat
+                    name: Heat duration
+                  - entity: input_number.id_buzz_sc_mild_pause
+                    name: Pause duration
+      - type: grid
+        cards:
+          - type: heading
+            heading: Charging & Battery
+            heading_style: title
+            icon: mdi:ev-plug-type2
+          - type: tile
+            entity: sensor.id_buzz_pro_soc_primary
+            name: SoC Level
+            vertical: false
+            features_position: bottom
+          - type: tile
+            grid_options:
+              columns: 6
+              rows: 1
+            entity: sensor.id_buzz_pro_total_range
+            name: Current Range
+            vertical: false
+            features_position: bottom
+          - type: tile
+            entity: sensor.id_buzz_pro_charging_state
             name: Charging State
-          - entity: sensor.carconnectivity_YOUR_VIN_HERE_drives_primary_range
-            name: Range
-
-      # --- Temperature Sensor ---
-      - type: sensor
-        entity: sensor.outdoor_temperature
-        name: Outside Temperature
-        graph: line
-        hours_to_show: 24
-        detail: 2
-
-      # --- Climate Controls ---
-      - type: entities
-        title: "🌡️ Climate Control"
-        show_header_toggle: false
-        entities:
-          - entity: input_boolean.id_buzz_auto_climate
-            name: Auto Climate
-          - entity: input_number.id_buzz_heat_threshold
-            name: Heat Below
-          - entity: input_number.id_buzz_cool_threshold
-            name: Cool Above
-          - entity: input_number.id_buzz_target_temp
-            name: Target Temp
-          - entity: input_boolean.id_buzz_climate_active
-            name: Climate Running
-          - entity: sensor.id_buzz_climate_action_needed
-            name: Action Needed
-
-      # --- Manual Controls ---
-      - type: horizontal-stack
+            vertical: false
+            features_position: bottom
+          - type: tile
+            entity: sensor.id_buzz_pro_range_at_100_primary
+            name: Range at 100 %
+            vertical: false
+            features_position: bottom
+          - type: tile
+            entity: sensor.id_buzz_pro_charging_power
+            name: Charging Power
+            vertical: false
+            features_position: bottom
+          - type: tile
+            entity: sensor.id_buzz_pro_charging_estimated_date_reached
+            name: Estimated Finish
+            vertical: false
+            features_position: bottom
+          - type: tile
+            entity: sensor.id_buzz_pro_charging_connector_state
+            name: Connector State
+            vertical: false
+            features_position: bottom
+          - type: tile
+            entity: binary_sensor.id_buzz_pro_charging_connector_lock_state
+            name: Connector
+            vertical: false
+            features_position: bottom
+          - type: tile
+            entity: sensor.id_buzz_pro_charging_connector_external_power
+            name: External Power
+            vertical: false
+            features_position: bottom
+      - type: grid
         cards:
-          - type: button
-            name: Start Heating
-            icon: mdi:radiator
-            tap_action:
-              action: call-service
-              service: script.id_buzz_start_climate
-            icon_height: 40px
-          - type: button
-            name: Stop Climate
-            icon: mdi:fan-off
-            tap_action:
-              action: call-service
-              service: script.id_buzz_stop_climate
-            icon_height: 40px
-
-      - type: horizontal-stack
+          - type: heading
+            heading: ID. Buzz Pro Status Infos
+            heading_style: title
+            badges: []
+          - type: tile
+            entity: sensor.id_buzz_pro_odometer
+            grid_options:
+              columns: full
+          - type: tile
+            entity: sensor.id_buzz_pro_inspection_due_at
+            grid_options:
+              columns: full
+          - type: tile
+            entity: sensor.id_buzz_pro_climatization_estimated_date_reached
+            grid_options:
+              columns: full
+          - type: tile
+            entity: sensor.id_buzz_pro_connection_state
+            grid_options:
+              columns: full
+          - type: tile
+            entity: sensor.id_buzz_pro_vehicle_state
+            grid_options:
+              columns: full
+        column_span: 1
+      - type: grid
         cards:
-          - type: button
-            name: Lock
-            icon: mdi:car-door-lock
-            tap_action:
-              action: call-service
-              service: script.id_buzz_lock
-            icon_height: 40px
-          - type: button
-            name: Unlock
-            icon: mdi:car-door-lock-open
-            tap_action:
-              action: call-service
-              service: script.id_buzz_unlock
-            icon_height: 40px
-
-      - type: horizontal-stack
-        cards:
-          - type: button
-            name: Flash Lights
-            icon: mdi:car-light-high
-            tap_action:
-              action: call-service
-              service: script.id_buzz_flash
-            icon_height: 40px
-          - type: button
-            name: Refresh Data
-            icon: mdi:refresh
-            tap_action:
-              action: call-service
-              service: script.id_buzz_force_update
-            icon_height: 40px
-
-      # --- Sleep Comfort ---
-      - type: markdown
-        title: "Sleep Comfort"
-        content: >
-          **{{ states('sensor.sleep_comfort_status') }}**
-          {% if states('sensor.sleep_comfort_status') != 'Off' %}
-
-          Mode: {{ state_attr('sensor.sleep_comfort_status', 'mode') }}
-          → {{ state_attr('sensor.sleep_comfort_status', 'effective_mode') }}
-
-          Next: {{ state_attr('sensor.sleep_comfort_status', 'countdown') }}
-          | Cycle: {{ state_attr('sensor.sleep_comfort_status', 'cycle_count') }} / {{ state_attr('sensor.sleep_comfort_status', 'total_cycles') }}
-          | Stops at: {{ state_attr('sensor.sleep_comfort_status', 'stops_at') }}
-          {% endif %}
-
-      - type: entities
-        title: "Sleep Comfort Settings"
-        show_header_toggle: false
-        entities:
-          - entity: input_select.sleep_comfort_mode
-            name: Mode
-          - entity: sensor.sleep_comfort_countdown
-            name: Next Action In
-          - entity: input_datetime.id_buzz_morning_wakeup
-            name: Morning Wake-Up (Auto-Off)
-
-      # --- Camping Mode ---
-      - type: entities
-        title: "Camping Mode"
-        show_header_toggle: false
-        entities:
-          - entity: input_boolean.id_buzz_camping_mode
-            name: Camping Mode
-          - entity: input_boolean.id_buzz_keep_alive
-            name: Keep Alive (230V)
-          - entity: input_number.id_buzz_charge_limit_camping
-            name: Camping Charge Limit
-          - entity: input_boolean.id_buzz_interval_heater
-            name: Interval Heater
-          - entity: input_boolean.id_buzz_battery_temp_heater
-            name: Battery Temp Heater
-
-  - title: Schedule
-    path: schedule
-    icon: mdi:clock-outline
-    cards:
-      # --- Departure Scheduling ---
-      - type: entities
-        title: "⏰ Departure Schedule"
-        entities:
-          - entity: input_datetime.id_buzz_departure_weekday
-            name: Weekday Departure
-          - entity: input_datetime.id_buzz_departure_weekend
-            name: Weekend Departure
-          - entity: input_select.id_buzz_schedule_days
-            name: Active Days
-
-      # --- Automation Status ---
-      - type: entities
-        title: "🤖 Automations"
-        entities:
-          - entity: automation.id_buzz_auto_heat_when_cold
-            name: Cold Night Auto-Heat
-          - entity: automation.id_buzz_auto_cool_when_hot
-            name: Hot Day Auto-Cool
-          - entity: automation.id_buzz_weekday_departure_climate
-            name: Weekday Pre-Heat
-          - entity: automation.id_buzz_weekend_departure_climate
-            name: Weekend Pre-Heat
-          - entity: automation.id_buzz_auto_stop_climate_after_30min
-            name: Auto-Stop Timer
+          - type: heading
+            heading: Lights & Heating
+            heading_style: title
+          - type: tile
+            entity: binary_sensor.id_buzz_pro_light_state
+            grid_options:
+              columns: full
+          - type: tile
+            entity: binary_sensor.id_buzz_pro_light_state_left
+            grid_options:
+              columns: full
+          - type: tile
+            entity: binary_sensor.id_buzz_pro_light_state_right
+            grid_options:
+              columns: full
+          - type: tile
+            entity: binary_sensor.id_buzz_pro_window_heating_state
+            grid_options:
+              columns: full
+          - type: tile
+            entity: binary_sensor.id_buzz_pro_window_heating_state_front
+            grid_options:
+              columns: full
+          - type: tile
+            entity: binary_sensor.id_buzz_pro_window_heating_state_rear
+            grid_options:
+              columns: full
+    badges:
+      - type: entity
+        show_name: false
+        show_state: true
+        show_icon: true
+        entity: input_boolean.id_buzz_camping_mode
+        name: Camping Mode
+        show_entity_picture: true
+      - type: entity
+        show_name: false
+        show_state: true
+        show_icon: true
+        entity: input_select.sleep_comfort_mode
+        name: Sleep Comfort Mode
+        show_entity_picture: true
+      - type: entity
+        entity: sensor.id_buzz_pro_soc_primary
+      - type: entity
+        entity: sensor.id_buzz_pro_total_range
+    header:
+      card:
+        type: markdown
+        content: >-
+          <img
+          src="https://media.vw.com/assets/images/thumbnail-true/18107-VWIDBuzzBlueCharcoalExteriorStaticSunriseSamDobbins20240011EnhancedNR.jpg"
+          />
+        title: ID.Buzz
+        text_only: true
+      layout: center
+      badges_position: bottom
+      badges_wrap: wrap
+    background:
+      opacity: 33
+      alignment: center
+      size: cover
+      repeat: repeat
+      attachment: scroll
+    cards: []

@@ -30,7 +30,7 @@ One toggle to configure the car for overnight stays:
 ### Additional Automations
 - **Battery temperature auto-heater** — starts climate when battery gets too cold
 - **Interval heater** — repeat heating on a schedule
-- **Keep-alive** — prevents car from sleeping to keep 230V outlet powered
+- **Keep-alive** — prevents car from sleeping to keep 230V outlet powered *(not fully tested, may not work reliably)*
 - **Departure pre-heat** — weekday/weekend scheduled climate start
 - **Morning wake-up heat** — pre-heat before your alarm
 

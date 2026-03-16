@@ -194,6 +194,63 @@ id_buzz_reduce_charge_current:
         retain: false
   mode: single
 
+id_buzz_emergency_stop:
+  alias: "ID Buzz: STOP All Heating"
+  description: "Emergency stop: kills all heating automations, stops climate, resets state"
+  icon: mdi:stop-circle
+  sequence:
+    # Kill sleep comfort automation loop
+    - service: automation.turn_off
+      entity_id: automation.id_buzz_sleep_comfort
+    # Kill interval heater
+    - service: automation.turn_off
+      entity_id: automation.id_buzz_interval_heater
+    # Kill battery temp heater
+    - service: automation.turn_off
+      entity_id: automation.id_buzz_battery_temp_auto_heater
+    # Stop climate via MQTT
+    - service: script.id_buzz_stop_climate
+    # Reset sleep comfort mode to Off
+    - service: input_select.select_option
+      entity_id: input_select.sleep_comfort_mode
+      data:
+        option: "Off"
+    # Reset all booleans
+    - service: input_boolean.turn_off
+      entity_id: input_boolean.id_buzz_sleep_comfort
+    - service: input_boolean.turn_off
+      entity_id: input_boolean.id_buzz_interval_heater
+    - service: input_boolean.turn_off
+      entity_id: input_boolean.id_buzz_battery_temp_heater
+    # Reset dashboard state
+    - service: input_text.set_value
+      entity_id: input_text.id_buzz_sleep_phase
+      data:
+        value: "Off"
+    - service: input_text.set_value
+      entity_id: input_text.id_buzz_sleep_effective_mode
+      data:
+        value: "—"
+    - service: input_text.set_value
+      entity_id: input_text.id_buzz_sleep_cycle_count
+      data:
+        value: "0"
+    # Re-enable automations so they can be triggered again
+    - delay:
+        seconds: 2
+    - service: automation.turn_on
+      entity_id: automation.id_buzz_sleep_comfort
+    - service: automation.turn_on
+      entity_id: automation.id_buzz_interval_heater
+    - service: automation.turn_on
+      entity_id: automation.id_buzz_battery_temp_auto_heater
+    # Notify
+    - service: notify.mobile_app_iphone
+      data:
+        title: "ID Buzz: ALL HEATING STOPPED"
+        message: "Emergency stop: all heating cycles killed, climate off."
+  mode: single
+
 id_buzz_restore_charge_current:
   alias: "ID Buzz: Restore Full Charge Current"
   description: "Restore to 16A (home/fast charging)"

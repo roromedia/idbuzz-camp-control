@@ -1,0 +1,9 @@
+type: button
+name: STOP ALL HEATING
+icon: mdi:stop-circle
+icon_height: 50px
+tap_action:
+  action: call-service
+  service: script.id_buzz_emergency_stop
+  confirmation:
+    text: "Stop ALL heating cycles and climate?"
